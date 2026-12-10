@@ -5,7 +5,7 @@
   "tiles": [
     {
       "id": "due",
-      "name": "판정 기한",
+      "name": "Decision · 판정 기한",
       "tone": "type",
       "form": "list",
       "sizes": [
@@ -16,7 +16,7 @@
       "size": "2x2",
       "href": "https://kingjnu-sakayume.github.io/decision/#/forecasts",
       "data": {
-        "label": "다가오는 판정",
+        "label": "Decision · 다가오는 판정",
         "rows": [
           {
             "title": "가상 회사 B의 분기 매출이 전년보다 늘어난다",
@@ -40,7 +40,7 @@
     },
     {
       "id": "todo",
-      "name": "판정할 차례",
+      "name": "Decision · 판정할 차례",
       "tone": "type",
       "form": "num",
       "sizes": [
@@ -49,7 +49,7 @@
       ],
       "href": "https://kingjnu-sakayume.github.io/decision/#/",
       "data": {
-        "label": "판정할 차례",
+        "label": "Decision · 판정할 차례",
         "value": "0",
         "unit": "건",
         "caption": "기한 지난 예측 없음",
@@ -63,7 +63,7 @@
     },
     {
       "id": "skill",
-      "name": "판단력",
+      "name": "Decision · 판단력",
       "tone": "type",
       "form": "num",
       "sizes": [
@@ -73,7 +73,7 @@
       ],
       "href": "https://kingjnu-sakayume.github.io/decision/#/insights",
       "data": {
-        "label": "동전 대비 판단력",
+        "label": "Decision · 동전 대비 판단력",
         "value": "+21",
         "unit": "%",
         "caption": "동전 던지기보다 나아요",
@@ -95,7 +95,7 @@
     },
     {
       "id": "recent",
-      "name": "최근 판정",
+      "name": "Decision · 최근 판정",
       "tone": "type",
       "form": "list",
       "sizes": [
@@ -105,7 +105,7 @@
       "default": false,
       "href": "https://kingjnu-sakayume.github.io/decision/#/forecasts",
       "data": {
-        "label": "최근 판정",
+        "label": "Decision · 최근 판정",
         "rows": [
           {
             "title": "가상 리그 E에서 팀 F가 우승한다",

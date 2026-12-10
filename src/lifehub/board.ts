@@ -57,9 +57,9 @@ export function buildBoardTiles(db: DecisionDB, nowIso: string): BoardManifest {
   const open = mine.filter((f) => forecastStatus(f, today) === 'open').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy) || a.createdAt.localeCompare(b.createdAt));
   if (open.length)
     tiles.push({
-      id: 'due', name: '판정 기한', tone: 'type', form: 'list', sizes: ['2x1', '2x2', '4x2'], size: '2x2', href: href('forecasts'),
+      id: 'due', name: 'Decision · 판정 기한', tone: 'type', form: 'list', sizes: ['2x1', '2x2', '4x2'], size: '2x2', href: href('forecasts'),
       data: {
-        label: '다가오는 판정',
+        label: 'Decision · 다가오는 판정',
         rows: open.slice(0, ROWS).map((f) => {
           const trend = trendOf(f);
           return { title: cut(f.statement.trim(), 80), value: pct(f.revisions[f.revisions.length - 1]!.probability), time: md(f.resolveBy), ...(trend ? { trend } : {}) };
@@ -72,9 +72,9 @@ export function buildBoardTiles(db: DecisionDB, nowIso: string): BoardManifest {
   const reviews = db.decisions.filter((d) => !d.isSample && isReviewDue(d, today)).length;
   if (mine.length || db.decisions.some((d) => !d.isSample))
     tiles.push({
-      id: 'todo', name: '판정할 차례', tone: 'type', form: 'num', sizes: ['1x1', '2x1'], href: href(overdue ? 'forecasts' : reviews ? 'decisions' : ''),
+      id: 'todo', name: 'Decision · 판정할 차례', tone: 'type', form: 'num', sizes: ['1x1', '2x1'], href: href(overdue ? 'forecasts' : reviews ? 'decisions' : ''),
       data: {
-        label: '판정할 차례', value: String(overdue), unit: '건',
+        label: 'Decision · 판정할 차례', value: String(overdue), unit: '건',
         caption: overdue ? '기한이 지난 예측' : '기한 지난 예측 없음',
         foot: [{ k: '회고', v: `${reviews}건` }],
       },
@@ -87,9 +87,9 @@ export function buildBoardTiles(db: DecisionDB, nowIso: string): BoardManifest {
     const hits = hitRate(scored);
     const value = Math.round(skill * 100);
     tiles.push({
-      id: 'skill', name: '판단력', tone: 'type', form: 'num', sizes: ['1x1', '2x1', '2x2'], href: href('insights'),
+      id: 'skill', name: 'Decision · 판단력', tone: 'type', form: 'num', sizes: ['1x1', '2x1', '2x2'], href: href('insights'),
       data: {
-        label: '동전 대비 판단력', value: `${value > 0 ? '+' : ''}${value}`, unit: '%',
+        label: 'Decision · 동전 대비 판단력', value: `${value > 0 ? '+' : ''}${value}`, unit: '%',
         caption: value > 0 ? '동전 던지기보다 나아요' : value < 0 ? '동전 던지기보다 못해요' : '동전 던지기와 같아요',
         foot: [
           { k: 'Brier', v: brier.toFixed(3) },
@@ -105,9 +105,9 @@ export function buildBoardTiles(db: DecisionDB, nowIso: string): BoardManifest {
     .sort((a, b) => b.resolution!.resolvedAt.localeCompare(a.resolution!.resolvedAt) || a.id.localeCompare(b.id));
   if (judged.length)
     tiles.push({
-      id: 'recent', name: '최근 판정', tone: 'type', form: 'list', sizes: ['2x2', '4x2'], default: false, href: href('forecasts'),
+      id: 'recent', name: 'Decision · 최근 판정', tone: 'type', form: 'list', sizes: ['2x2', '4x2'], default: false, href: href('forecasts'),
       data: {
-        label: '최근 판정',
+        label: 'Decision · 최근 판정',
         rows: judged.slice(0, ROWS).map((f) => {
           const p = probabilityAt(f, 'final');
           const yes = f.resolution!.outcome === 'yes';
