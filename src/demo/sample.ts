@@ -196,6 +196,7 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     { s: '2년 안에 부모님 집에서 독립한다', domain: 'real_estate', created: -90, horizon: 700, p: [0.45] },
     { s: '내년 여름까지 1,000만원을 모은다', domain: 'economy', created: -200, horizon: 400, p: [0.5, 0.4], rationale: '현재 420만원, 매달 45만원 저축 중', counter: '방학 아르바이트를 못 하면 목표에 못 미친다' },
     { s: '사이드 프로젝트 앱을 6개월 안에 출시한다', domain: 'science_tech', created: -60, horizon: 180, p: [0.4, 0.35] },
+    { s: '다음 달 독서 모임 발제를 맡게 된다', domain: 'society', created: -8, horizon: 25, p: [0.35] },
     { s: '영어 단어 하루 30개 습관을 100일 이어간다', domain: 'personal', created: -40, horizon: 100, p: [0.5, 0.6] },
     { s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', created: -12, horizon: 18, p: [0.55], rationale: '최근 5년 중 3년은 셋째 주 안에 첫눈', counter: '올겨울은 평년보다 따뜻하다는 장기 예보' },
     { s: '이번 학기 평점이 4.0 이상이다', domain: 'personal', created: -30, horizon: 70, p: [0.55, 0.65, 0.6], criteria: '학기 성적 발표일에 포털에 표시된 학기 평점 (4.5 만점) 기준', rationale: '중간고사 평균 4.2. 출석과 과제 점수도 만점', counter: '기말 비중이 40%이고 팀 과제 2개가 남아 있다' },

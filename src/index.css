@@ -231,6 +231,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.32); animation: fade-in 0.2
 
 .scroll-x { scrollbar-width: none; }
 .scroll-x::-webkit-scrollbar { display: none; }
+.fade-right { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 
 input[type="range"].ios-slider { appearance: none; height: 28px; background: transparent; }
 input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--fill-pct, 50%), var(--fill-strong) var(--fill-pct, 50%)); }

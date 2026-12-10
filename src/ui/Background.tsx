@@ -8,7 +8,7 @@ import { Link } from 'react-router';
 import { Lock, Pencil } from 'lucide-react';
 import { currentProbability, forecastStatus } from '../domain/forecast';
 import type { Decision, Forecast, Retrospective } from '../domain/schema';
-import { fmtDate, fmtPct } from '../i18n/format';
+import { fmtDate, fmtPct, objectParticle } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { DomainIcon } from './icons';
 import { cx } from './ui';
@@ -82,12 +82,12 @@ export function DecisionBackground({ d, onEditOptions, onEditBasics }: { d: Deci
             return (
               <Card key={o.id} className={cx(chosen && 'ring-2 ring-accent')}>
                 <div className="mb-3 flex items-center gap-2">
-                  <h3 className="text-[17px] font-bold">{t('bg.ifOption', { o: o.label })}</h3>
+                  <h3 className="text-[17px] font-bold">{t('bg.ifOption', { o: o.label, j: objectParticle(o.label) })}</h3>
                   {chosen && <span className="rounded-full bg-accent-wash px-2 py-0.5 text-[12px] font-semibold text-accent-ink">{t('bg.chosen')}</span>}
                   {onEditOptions && d.status === 'draft' && <button type="button" onClick={onEditOptions} aria-label={`${t('bg.edit')}: ${o.label}`} className="ml-auto text-ink-3 hover:text-accent-ink"><Pencil size={15} /></button>}
                 </div>
                 {o.description && <p className="mb-2 text-[15px] leading-relaxed text-ink-2">{o.description}</p>}
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px] leading-relaxed">
+                <dl className="grid grid-cols-[4.5em_minmax(0,1fr)] gap-x-4 gap-y-2 text-[15px] leading-relaxed">
                   {fields.filter(([, k]) => o[k].trim()).map(([label, k]) => (
                     <div key={k} className="contents">
                       <dt className="font-semibold text-ink-2">{t(label)}</dt>

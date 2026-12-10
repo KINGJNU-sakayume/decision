@@ -111,7 +111,19 @@ export function FeaturedCarousel({ items, today, image, onRevise, onResolve }: {
   const age = Math.max(0, daysBetween(localDate(f.createdAt), today));
   const page = (d: number) => setI((idx + d + items.length) % items.length);
   return (
-    <section aria-roledescription="carousel" aria-label={t('ov.featured')} className="rounded-2xl bg-surface p-5 shadow-card md:p-7">
+    <section
+      aria-roledescription="carousel"
+      aria-label={t('ov.featured')}
+      // ← / → page while focus is anywhere inside the card (buttons, links, chart)
+      onKeyDown={(e) => {
+        if (items.length < 2 || e.altKey || e.metaKey || e.ctrlKey) return;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          page(e.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}
+      className="rounded-2xl bg-surface p-5 shadow-card md:p-7"
+    >
       <div className="mb-3 flex items-center gap-2.5">
         <Thumb f={f} image={image} size={30} />
         <span className="text-[13px] font-semibold tracking-wide text-ink-2">{domainLabel(t, f.domain)} · {item.reason}</span>

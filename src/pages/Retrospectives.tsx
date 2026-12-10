@@ -23,7 +23,7 @@ export function RetroList() {
   }
   return (
     <>
-      <PageHeader title={t('rt.title')} actions={<LinkButton to="/retro/new" variant="filled" size="sm" className="h-9 w-9 rounded-full !px-0" aria-label={t('rt.new')}><Plus size={22} strokeWidth={2.4} /></LinkButton>} />
+      <PageHeader title={t('rt.title')} actions={<LinkButton to="/retro/new" variant="tinted" size="sm"><Plus size={16} strokeWidth={2.4} /> {t('rt.new')}</LinkButton>} />
       {rows.length === 0 ? (
         <EmptyState icon={<History size={40} />} action={<LinkButton to="/retro/new" variant="filled">{t('rt.new')}</LinkButton>}>{t('rt.empty')}</EmptyState>
       ) : (

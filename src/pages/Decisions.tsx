@@ -36,7 +36,7 @@ export function DecisionList() {
     .sort((a, b) => Number(isReviewDue(b, today)) - Number(isReviewDue(a, today)) || b.updatedAt.localeCompare(a.updatedAt));
   return (
     <>
-      <PageHeader title={t('dc.title')} actions={<LinkButton to="/decisions/new" variant="filled" size="sm" className="h-9 w-9 rounded-full !px-0" aria-label={t('dc.new')}><Plus size={22} strokeWidth={2.4} /></LinkButton>} />
+      <PageHeader title={t('dc.title')} actions={<LinkButton to="/decisions/new" variant="tinted" size="sm"><Plus size={16} strokeWidth={2.4} /> {t('dc.new')}</LinkButton>} />
       {db.decisions.length === 0 ? (
         <EmptyState icon={<Scale size={40} />} action={<LinkButton to="/decisions/new" variant="filled">{t('dc.new')}</LinkButton>}>{t('dc.empty')}</EmptyState>
       ) : (

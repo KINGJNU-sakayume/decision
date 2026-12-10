@@ -176,7 +176,8 @@ export function Overview() {
   push(open[0], t('ov.reasonSoon'));
   push([...open].filter((f) => f.revisions.length > 1).sort((a, b) => lastRevised(b).localeCompare(lastRevised(a)))[0], t('ov.reasonRecent'));
   push(overdue[0], t('ov.reasonOverdue'));
-  const grid = open.filter((f) => !featured.some((x) => x.f.id === f.id));
+  // the grid previews every open forecast (featured ones included), up to two rows of four
+  const grid = open.slice(0, 8);
 
   const decisions = db.decisions
     .filter((d) => d.status !== 'closed')
@@ -218,7 +219,7 @@ export function Overview() {
           <section aria-labelledby="ov-open">
             <SectionTitle id="ov-open" action={seeAll(domain ? `/forecasts?d=${domain}` : '/forecasts')}>{t('ov.inPlay')}</SectionTitle>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {grid.slice(0, 8).map((f) => <ForecastCard key={f.id} f={f} today={today} image />)}
+              {grid.map((f) => <ForecastCard key={f.id} f={f} today={today} image />)}
             </div>
           </section>
         )}

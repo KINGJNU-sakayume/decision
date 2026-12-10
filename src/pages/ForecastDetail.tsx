@@ -48,9 +48,9 @@ export function ForecastDetail() {
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge f={f} today={today} />
             <SampleBadge show={f.isSample} />
-            <span>{domainLabel(t, f.domain)}</span>
-            <span>·</span>
-            <span className="tnum">{f.resolveBy}{isOpen && ` (${deadlineText(t, f, today)})`}</span>
+            <span className="whitespace-nowrap">
+              {domainLabel(t, f.domain)} · <span className="tnum">{f.resolveBy}{isOpen && ` (${deadlineText(t, f, today)})`}</span>
+            </span>
           </span>
         }
         actions={

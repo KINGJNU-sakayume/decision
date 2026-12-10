@@ -146,6 +146,11 @@ test('JSON export → reset → import restores data; demo data cannot enter rea
   await expect(page.getByText(/아직 회고가 없습니다/)).toBeVisible();
 
   await page.goto('./#/settings');
+  // localized file picker: the chosen file name is shown next to the button
+  await expect(page.getByText('선택한 파일 없음')).toBeVisible();
+  await page.getByLabel('JSON 파일 선택').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(json) });
+  await expect(page.getByText('backup.json')).toBeVisible();
+  await expect(page.getByLabel('또는 JSON 붙여넣기')).toHaveValue(json);
   await page.getByLabel('또는 JSON 붙여넣기').fill(json);
   await page.getByRole('button', { name: '변경 내용 확인' }).click();
   await expect(page.getByTestId('import-plan')).toContainText('E2E 과거 결정');
@@ -194,6 +199,12 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
   await expect(carousel.getByText(/^1 \/ \d$/)).toBeVisible();
   await carousel.getByRole('button', { name: '다음' }).click();
   await expect(carousel.getByText(/^2 \/ \d$/)).toBeVisible();
+  // ← / → page while focus is inside the carousel
+  await page.keyboard.press('ArrowRight');
+  await expect(carousel.getByText(/^3 \/ 3$/)).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(carousel.getByText(/^1 \/ 3$/)).toBeVisible();
 
   // domain chips filter through the URL
   const chips = page.getByRole('group', { name: '분야' });
@@ -211,8 +222,8 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
   await expect(page.getByRole('heading', { name: /여름방학/, level: 1 })).toBeVisible();
   const bg = page.locator('section').filter({ has: page.getByRole('heading', { name: '배경 지식' }) });
   await expect(bg.getByText('이번 여름방학 8주를 어떻게 보낼까?')).toBeVisible();
-  await expect(bg.getByRole('heading', { name: '인턴십을(를) 하면' })).toBeVisible();
-  await expect(bg.getByRole('heading', { name: '계절학기을(를) 하면' })).toBeVisible();
+  await expect(bg.getByRole('heading', { name: '인턴십을 하면' })).toBeVisible();
+  await expect(bg.getByRole('heading', { name: '계절학기를 하면' })).toBeVisible();
   await expect(bg.getByText('수강료 약 60만원')).toBeVisible();
 
   // forecast detail: rules + timeline instead of the old "원문" sheet

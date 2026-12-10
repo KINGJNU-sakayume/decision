@@ -41,7 +41,7 @@ export function ForecastList() {
 
   return (
     <>
-      <PageHeader title={t('fc.title')} actions={<LinkButton to="/forecasts/new" variant="filled" size="sm" className="h-9 w-9 rounded-full !px-0" aria-label={t('fc.new')}><Plus size={22} strokeWidth={2.4} /></LinkButton>} />
+      <PageHeader title={t('fc.title')} actions={<LinkButton to="/forecasts/new" variant="tinted" size="sm"><Plus size={16} strokeWidth={2.4} /> {t('fc.new')}</LinkButton>} />
       {db.forecasts.length === 0 ? (
         <EmptyState icon={<Target size={40} />} action={<LinkButton to="/forecasts/new" variant="filled">{t('fc.new')}</LinkButton>}>{t('fc.empty')}</EmptyState>
       ) : (

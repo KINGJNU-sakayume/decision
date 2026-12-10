@@ -71,6 +71,8 @@ export function Search({ className, autoFocus, onDone }: { className?: string; a
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {
+            // Korean (IME) input: keys pressed while a syllable is still being composed belong to the IME
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
             else if (e.key === 'Enter' && hits[active]) { e.preventDefault(); go(hits[active]); }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { store } from '../store/store';
@@ -150,6 +150,20 @@ describe('top bar', () => {
     await user.type(screen.getByRole('combobox', { name: '기록 검색' }), '없는말');
     expect(screen.getByText('일치하는 기록이 없습니다')).toBeInTheDocument();
   });
+
+  it('ignores Enter while a Korean syllable is still being composed', async () => {
+    await mk('토익 850점 이상', 'personal');
+    renderAt('/');
+    const box = screen.getByRole('combobox', { name: '기록 검색' });
+    fireEvent.change(box, { target: { value: '토' } });
+    expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(1);
+    // the IME still owns this Enter (it commits the syllable); it must not open the result
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(box, { key: 'Enter', keyCode: 229 });
+    expect(screen.queryByRole('heading', { name: '토익 850점 이상', level: 1 })).not.toBeInTheDocument();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(await screen.findByRole('heading', { name: '토익 850점 이상', level: 1 })).toBeInTheDocument();
+  });
 });
 
 describe('background section', () => {
@@ -169,11 +183,11 @@ describe('background section', () => {
     const { unmount } = renderAt(`/decisions/${d.id}`);
     const bg = within(screen.getByRole('heading', { name: '배경 지식' }).closest('section')!);
     expect(bg.getByText('방학 8주를 어떻게 보낼까?')).toBeInTheDocument();
-    expect(bg.getByRole('heading', { name: '인턴십을(를) 하면' })).toBeInTheDocument();
-    expect(bg.getByRole('heading', { name: '계절학기을(를) 하면' })).toBeInTheDocument();
+    expect(bg.getByRole('heading', { name: '인턴십을 하면' })).toBeInTheDocument();
+    expect(bg.getByRole('heading', { name: '계절학기를 하면' })).toBeInTheDocument();
     // an option with nothing written gets no card
-    expect(bg.queryByRole('heading', { name: '여행을(를) 하면' })).not.toBeInTheDocument();
-    const intern = within(bg.getByRole('heading', { name: '인턴십을(를) 하면' }).closest('div.rounded-2xl') as HTMLElement);
+    expect(bg.queryByRole('heading', { name: '여행을 하면' })).not.toBeInTheDocument();
+    const intern = within(bg.getByRole('heading', { name: '인턴십을 하면' }).closest('div.rounded-2xl') as HTMLElement);
     expect(intern.getByText('장점')).toBeInTheDocument();
     expect(intern.getByText('교통비 월 10만원')).toBeInTheDocument();
     expect(intern.queryByText('단점')).not.toBeInTheDocument();
@@ -183,7 +197,7 @@ describe('background section', () => {
     store.apply((db, ctx) => decide(db, d.id, { chosenOptionId: 'o2' }, ctx));
     renderAt(`/decisions/${d.id}`);
     const bg2 = within(screen.getByRole('heading', { name: '배경 지식' }).closest('section')!);
-    const chosen = within(bg2.getByRole('heading', { name: '계절학기을(를) 하면' }).parentElement!);
+    const chosen = within(bg2.getByRole('heading', { name: '계절학기를 하면' }).parentElement!);
     expect(chosen.getByText('선택함')).toBeInTheDocument();
   });
 });

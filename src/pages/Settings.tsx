@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Check, Copy, Database, FileCode, FileJson, FileSpreadsheet, FileText, Sparkles } from 'lucide-react';
+import { Calendar, Check, Copy, Database, FileCode, FileJson, FileSpreadsheet, FileText, FileUp, Sparkles } from 'lucide-react';
 import { buildDatabasePackage } from '../domain/llmPackage';
 import { parseDB, planImport, type MergeItem, type MergePlan } from '../domain/importMerge';
 import type { AuditEvent } from '../domain/schema';
@@ -13,7 +13,7 @@ import { useDB, useTitle } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Sheet } from '../ui/Sheet';
 import { toast } from '../ui/Toast';
-import { Badge, Button, copyText, ErrorText, Field, Input, Notice, PageHeader, Segmented, TextArea } from '../ui/ui';
+import { Badge, Button, buttonCls, copyText, cx, ErrorText, Field, Input, Notice, PageHeader, Segmented, TextArea } from '../ui/ui';
 
 /** Human-readable audit event line (types are stable codes; summaries may hold raw values). */
 export function eventLabel(t: TFn, e: AuditEvent) {
@@ -44,6 +44,7 @@ function ImportPanel() {
   const t = useT();
   const db = useDB();
   const [text, setText] = useState('');
+  const [fileName, setFileName] = useState('');
   const [source, setSource] = useState<'file' | 'llm'>('file');
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [model, setModel] = useState('');
@@ -65,10 +66,23 @@ function ImportPanel() {
       <h2 className="mb-1.5 px-4 text-[13px] tracking-wide text-ink-2 uppercase">{t('st.import')}</h2>
       <div className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-card">
         <p className="text-[14px] text-ink-2">{t('st.importHelp')}</p>
-        <Field label={t('st.importFile')}>
-          {(id) => <input id={id} type="file" accept="application/json,.json" className="text-[14px] file:mr-3 file:rounded-full file:border-0 file:bg-fill file:px-3 file:py-1.5 file:font-semibold file:text-accent-ink" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setPlan(null); } }} />}
-        </Field>
-        <Field label={t('st.importPaste')}>{(id) => <TextArea id={id} rows={4} value={text} onChange={(e) => { setText(e.target.value); setPlan(null); }} className="font-mono text-[12px]" />}</Field>
+        {/* the native file input reads "Choose File / No file chosen" in the browser's language: hide it behind a button */}
+        <div className="flex min-w-0 items-center gap-3">
+          <label className={cx(buttonCls('tinted', 'sm'), 'cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent')}>
+            <FileUp size={15} aria-hidden /> {t('st.importFile')}
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) { setFileName(f.name); setText(await f.text()); setPlan(null); }
+              }}
+            />
+          </label>
+          <span className="min-w-0 truncate text-[14px] text-ink-2">{fileName || t('st.noFile')}</span>
+        </div>
+        <Field label={t('st.importPaste')}>{(id) => <TextArea id={id} rows={4} value={text} onChange={(e) => { setText(e.target.value); setFileName(''); setPlan(null); }} className="font-mono text-[12px]" />}</Field>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[15px]">{t('st.importSource')}</span>
           <Segmented label={t('st.importSource')} value={source} onChange={(v) => { setSource(v); setPlan(null); }} options={[{ value: 'file', label: t('st.src.file') }, { value: 'llm', label: t('st.src.llm') }]} />

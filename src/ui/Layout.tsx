@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router';
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { History, House, Lightbulb, Scale, Search as SearchIcon, Settings as Gear, Target, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { FORECAST_DOMAINS } from '../domain/constants';
 import { domainLabel, useMenuLabel, useT } from '../i18n/i18n';
@@ -56,6 +56,18 @@ function DomainChips() {
   const [params, setParams] = useSearchParams();
   const current = params.get('d') ?? '';
   const domains = FORECAST_DOMAINS.filter((d) => db.forecasts.some((f) => f.domain === d));
+  // fade the right edge while more chips are hidden off-screen (phones)
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const measure = useCallback(() => {
+    const el = row.current;
+    setMore(!!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure, domains.length]);
   if (domains.length < 2) return null;
   const pick = (d: string) => {
     const next = new URLSearchParams(params);
@@ -64,7 +76,7 @@ function DomainChips() {
     setParams(next, { replace: true });
   };
   return (
-    <div role="group" aria-label={t('fc.domain')} className="scroll-x mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-3 pb-2.5 md:px-6">
+    <div ref={row} onScroll={measure} role="group" aria-label={t('fc.domain')} className={cx('scroll-x mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-3 pb-2.5 md:px-6', more && 'fade-right')}>
       {['', ...domains].map((d) => {
         const on = d === current;
         return (
