@@ -5,14 +5,15 @@ import { currentProbability } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
 import { probabilityAt } from '../domain/scoring';
 import type { Forecast, Outcome } from '../domain/schema';
-import { fmtDateTime, fmtPct } from '../i18n/format';
-import { useT } from '../i18n/i18n';
+import { FORECAST_DOMAINS } from '../domain/constants';
+import { fmtDateTime, fmtPct, splitTags } from '../i18n/format';
+import { domainLabel, useT } from '../i18n/i18n';
 import { store } from '../store/store';
 import { Cover } from './Cover';
 import { useAction, useDB } from './hooks';
 import { Sheet, SheetGroup } from './Sheet';
 import { toast } from './Toast';
-import { AuthorBadge, Badge, cx, ErrorText, Field, Input, Notice, ProbabilityInput, Segmented, TextArea } from './ui';
+import { AuthorBadge, Badge, cx, ErrorText, Field, Input, Notice, ProbabilityInput, Segmented, Select, TextArea } from './ui';
 
 type Base = { f: Forecast; open: boolean; onClose: () => void };
 
@@ -167,6 +168,40 @@ export function CoverSheet({ f, open, onClose }: Base) {
           <div className="p-3 text-[15px] font-semibold">{f.statement}</div>
         </div>
       </div>
+      <ErrorText>{error}</ErrorText>
+    </Sheet>
+  );
+}
+
+/** Domain and tags are not part of the locked core, so they stay editable (also after resolution). */
+export function ClassifySheet({ f, open, onClose }: Base) {
+  const t = useT();
+  const [run, error] = useAction();
+  const [domain, setDomain] = useState(f.domain);
+  const [tags, setTags] = useState(f.tags.join(', '));
+  const domains = (FORECAST_DOMAINS as readonly string[]).includes(f.domain) ? [...FORECAST_DOMAINS] : [f.domain, ...FORECAST_DOMAINS];
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t('fc.classify')}
+      onSubmit={() => {
+        if (run(() => store.apply((d, ctx) => A.updateForecastMeta(d, f.id, { domain, tags: splitTags(tags) }, ctx)))) {
+          toast(t('common.saved'));
+          onClose();
+        }
+      }}
+    >
+      <SheetGroup footer={t('fc.classifyHelp')}>
+        <Field label={t('fc.domain')}>
+          {(id) => (
+            <Select id={id} value={domain} onChange={(e) => setDomain(e.target.value)}>
+              {domains.map((d) => <option key={d} value={d}>{domainLabel(t, d)}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('common.tags')}>{(id) => <Input id={id} value={tags} onChange={(e) => setTags(e.target.value)} />}</Field>
+      </SheetGroup>
       <ErrorText>{error}</ErrorText>
     </Sheet>
   );

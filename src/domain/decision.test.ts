@@ -48,6 +48,17 @@ describe('weighted comparison', () => {
   });
 });
 
+describe('tags after the decision is locked', () => {
+  it('can still be edited and cleared', () => {
+    const { d, ctx } = draft();
+    const decided = decide(d, { chosenOptionId: 'bus', reason: '비용' }, ctx);
+    const tagged = updateDecision(decided, { tags: ['통학', '학교'] }, ctx);
+    expect(tagged.tags).toEqual(['통학', '학교']);
+    expect(updateDecision(tagged, { tags: [] }, ctx).tags).toEqual([]);
+    expect(updateDecision(tagged, { title: '버스 통학 확정' }, ctx).tags).toEqual(['통학', '학교']);
+  });
+});
+
 describe('decide & lock', () => {
   it('locks options, criteria and predictions after deciding', () => {
     const { d, ctx } = draft();

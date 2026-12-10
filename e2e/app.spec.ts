@@ -243,3 +243,65 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
   await page.getByRole('link', { name: '설정' }).click();
   await expect(page).toHaveURL(/#\/settings/);
 });
+
+test('domain and tags stay editable on forecast, decision and retrospective', async ({ page }) => {
+  await fresh(page);
+  await page.goto('./#/forecasts/new');
+  await page.getByLabel(/예측 명제/).fill('E2E: 분야 수정 확인');
+  await page.getByLabel(/객관적 판정 기준/).fill('공식 발표 기준');
+  await page.getByRole('button', { name: '예측 저장' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E: 분야 수정 확인', level: 1 })).toBeVisible();
+  await expect(page.getByText(/^개인 ·/)).toBeVisible();
+
+  // resolve first: classification must still be editable afterwards
+  await page.getByRole('button', { name: '결과 판정', exact: true }).click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'Yes', exact: true }).click();
+  await page.getByRole('dialog').getByLabel(/판정 메모/).fill('확인함');
+  await page.getByRole('dialog').getByRole('button', { name: '판정 기록' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: '분야 · 태그' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('분야').selectOption('economy');
+  await sheet.getByLabel(/태그/).fill('금리, 연구');
+  await sheet.getByRole('button', { name: /^(저장|완료)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText(/^경제 ·/)).toBeVisible();
+  await expect(page.getByText('#금리')).toBeVisible();
+  await expect(page.getByText('저장했습니다')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('#연구')).toBeVisible();
+
+  // decision: tags in the basics sheet
+  await page.goto('./#/decisions/new');
+  await page.getByLabel(/결정 제목/).fill('E2E 의사결정');
+  await page.getByRole('button', { name: /초안 저장/ }).click();
+  await expect(page.getByRole('heading', { name: 'E2E 의사결정', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: /제목 · 배경/ }).click();
+  await page.getByRole('dialog').getByLabel(/태그/).fill('진로, 돈');
+  await page.getByRole('dialog').getByRole('button', { name: /^(저장|완료)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('저장했습니다')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: /제목 · 배경/ }).click();
+  await expect(page.getByRole('dialog').getByLabel(/태그/)).toHaveValue('진로, 돈');
+
+  // retrospective: tags in the edit sheet
+  await page.goto('./#/retro/new');
+  await page.getByLabel(/결정 제목/).fill('E2E 회고');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'E2E 회고', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: '수정', exact: true }).click();
+  await page.getByRole('dialog').getByLabel(/태그/).fill('학교, 진학');
+  await page.getByRole('dialog').getByRole('button', { name: /^(저장|완료)$/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('저장했습니다')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: '수정', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel(/태그/)).toHaveValue('학교, 진학');
+});

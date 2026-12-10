@@ -4,6 +4,7 @@ import { Ellipsis, Lightbulb, NotebookPen, Pencil, Smile, Sparkles, Trash2, Wayp
 import * as A from '../domain/actions';
 import { chosenOption } from '../domain/retrospective';
 import type { Counterfactual, Retrospective } from '../domain/schema';
+import { splitTags } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { store } from '../store/store';
 import { MiniLine } from '../ui/charts/MiniLine';
@@ -38,14 +39,16 @@ function EditSheet({ r, open, onClose }: Base) {
     values: r.values,
     expectedOutcome: r.expectedOutcome,
     actualOutcome: r.actualOutcome,
+    tags: r.tags.join(', '),
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const keys = [['context', 'rt.context'], ['reasoning', 'rt.reasoning'], ['values', 'rt.values'], ['expectedOutcome', 'rt.expected']] as const;
   return (
-    <Sheet open={open} onClose={onClose} title={t('common.edit')} submitDisabled={!f.title.trim()} onSubmit={() => save((db, ctx) => A.updateRetrospective(db, r.id, { ...f, options: f.options.filter((o) => o.label.trim()) }, ctx))}>
+    <Sheet open={open} onClose={onClose} title={t('common.edit')} submitDisabled={!f.title.trim()} onSubmit={() => save((db, ctx) => A.updateRetrospective(db, r.id, { ...f, tags: splitTags(f.tags), options: f.options.filter((o) => o.label.trim()) }, ctx))}>
       <SheetGroup>
         <Field label={t('rt.name')} required>{(id) => <Input id={id} value={f.title} onChange={(e) => set('title', e.target.value)} />}</Field>
         <Field label={t('rt.decidedOn')}>{(id) => <Input id={id} type="date" value={f.decidedOn} onChange={(e) => set('decidedOn', e.target.value)} />}</Field>
+        <Field label={t('common.tags')}>{(id) => <Input id={id} value={f.tags} onChange={(e) => set('tags', e.target.value)} />}</Field>
       </SheetGroup>
       <OptionsEditor options={f.options} onChange={(o) => set('options', o as typeof f.options)} />
       <SheetGroup title={t('rt.then')}>

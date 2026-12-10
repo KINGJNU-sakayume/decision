@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { Ban, CircleCheck, Ellipsis, Flag, History, Image, MessageSquareText, NotebookPen, Pencil, Sparkles, TriangleAlert } from 'lucide-react';
+import { Ban, CircleCheck, Ellipsis, Flag, History, Image, MessageSquareText, NotebookPen, Pencil, Sparkles, Tag, TriangleAlert } from 'lucide-react';
 import { currentProbability, forecastStatus, initialProbability } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
 import { probabilityAt } from '../domain/scoring';
@@ -7,7 +7,7 @@ import { fmtDateTime, fmtPct } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { useStore } from '../store/store';
 import { ProbabilityTimeline } from '../ui/charts/ProbabilityTimeline';
-import { CancelSheet, ClarificationsSheet, ClarifySheet, CoverSheet, HistorySheet, PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
+import { CancelSheet, ClassifySheet, ClarificationsSheet, ClarifySheet, CoverSheet, HistorySheet, PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
 import { ForecastBackground } from '../ui/Background';
 import { useDB, useSheets, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
@@ -16,7 +16,7 @@ import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader } from '../ui/ui';
 import { deadlineText, StatusBadge } from './common';
 
-type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'history' | 'reviews' | 'llm' | 'postmortem';
+type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'classify' | 'history' | 'reviews' | 'llm' | 'postmortem';
 
 export function ForecastDetail() {
   const { id = '' } = useParams();
@@ -58,6 +58,7 @@ export function ForecastDetail() {
             trigger={<Ellipsis size={20} />}
             items={[
               { label: t('fc.clarifyAdd'), icon: <MessageSquareText size={18} />, onSelect: () => sheets.show('clarify'), hidden: !isOpen },
+              { label: t('fc.classify'), icon: <Tag size={18} />, onSelect: () => sheets.show('classify') },
               { label: t('fc.cover'), icon: <Image size={18} />, onSelect: () => sheets.show('cover') },
               { label: t('llm.title'), icon: <Sparkles size={18} />, onSelect: () => sheets.show('llm') },
               { label: t('fc.cancel'), icon: <Ban size={18} />, onSelect: () => sheets.show('cancel'), destructive: true, hidden: !isOpen },
@@ -143,6 +144,7 @@ export function ForecastDetail() {
       <ClarificationsSheet f={f} open={sheets.is('clarifications')} onClose={sheets.close} onAdd={isOpen ? () => sheets.show('clarify') : undefined} />
       <CancelSheet f={f} open={sheets.is('cancel')} onClose={sheets.close} />
       <CoverSheet f={f} open={sheets.is('cover')} onClose={sheets.close} />
+      <ClassifySheet f={f} open={sheets.is('classify')} onClose={sheets.close} />
       <HistorySheet f={f} open={sheets.is('history')} onClose={sheets.close} />
       <PostmortemSheet f={f} open={sheets.is('postmortem')} onClose={sheets.close} />
       <ReviewsSheet open={sheets.is('reviews')} onClose={sheets.close} targetType="forecast" targetId={f.id} />

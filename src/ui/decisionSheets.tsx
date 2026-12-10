@@ -3,7 +3,7 @@ import { ChevronDown, Lock, Minus, Plus, Trash2 } from 'lucide-react';
 import * as A from '../domain/actions';
 import { weightedScores } from '../domain/decision';
 import type { Criterion, Decision, DecisionOption, Prediction } from '../domain/schema';
-import { fmtValue } from '../i18n/format';
+import { fmtValue, splitTags } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { store } from '../store/store';
 import { useAction, useToday } from './hooks';
@@ -32,6 +32,7 @@ export function BasicsSheet({ d, open, onClose }: Base) {
   const [title, setTitle] = useState(d.title);
   const [question, setQuestion] = useState(d.question);
   const [context, setContext] = useState(d.context);
+  const [tags, setTags] = useState(d.tags.join(', '));
   const [interval, setInterval] = useState(d.reviewIntervalDays ? String(d.reviewIntervalDays) : '');
   return (
     <Sheet
@@ -39,12 +40,13 @@ export function BasicsSheet({ d, open, onClose }: Base) {
       onClose={onClose}
       title={t('dc.editBasics')}
       submitDisabled={!title.trim()}
-      onSubmit={() => save((db, ctx) => A.updateDecision(db, d.id, { title, question, context, reviewIntervalDays: interval ? Number(interval) : null }, ctx))}
+      onSubmit={() => save((db, ctx) => A.updateDecision(db, d.id, { title, question, context, tags: splitTags(tags), reviewIntervalDays: interval ? Number(interval) : null }, ctx))}
     >
       <SheetGroup>
         <Field label={t('dc.name')} required>{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
         <Field label={t('dc.question')}>{(id) => <TextArea id={id} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />}</Field>
         <Field label={t('dc.context')}>{(id) => <TextArea id={id} rows={3} value={context} onChange={(e) => setContext(e.target.value)} />}</Field>
+        <Field label={t('common.tags')}>{(id) => <Input id={id} value={tags} onChange={(e) => setTags(e.target.value)} />}</Field>
       </SheetGroup>
       <SheetGroup footer={t('dc.intervalHelp')}>
         <Field label={t('dc.interval')}>{(id) => <Input id={id} type="number" inputMode="numeric" min={1} value={interval} onChange={(e) => setInterval(e.target.value)} className="tnum w-32" />}</Field>
