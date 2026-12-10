@@ -127,63 +127,98 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     reviewIntervalDays: 30,
   }, ctx);
 
-  // ── Forecasts: generated, resolved (outcomes are random draws, slightly overconfident forecaster)
-  const domains = ['economy', 'politics', 'science_tech', 'society', 'climate', 'stocks', 'real_estate', 'personal'];
-  for (let i = 1; i <= 24; i++) {
-    const created = -400 + i * 12;
-    const horizon = [20, 60, 120, 200, 380][i % 5]!;
-    at(day(created));
-    const domain = domains[i % domains.length]!;
-    const pTrue = 0.1 + 0.8 * rnd();
-    const stated = Math.min(0.97, Math.max(0.03, pTrue + (pTrue > 0.5 ? 0.12 : -0.12)));
-    const p0 = Math.round(stated * 20) / 20;
+  // ── Forecasts. Invented, personal-life statements; outcomes are made up for the demo.
+  // The mix is chosen so every Insights section has something to show:
+  // confident hits (best calls), confident misses (painful misses), coin-flips, an annulled one,
+  // long-horizon bets still open, and a long bet already resolved.
+  type Spec = {
+    s: string;
+    domain: string;
+    created: number;
+    horizon: number;
+    p: number[];
+    outcome?: 'yes' | 'no' | 'annulled' | 'ambiguous';
+    cancel?: string;
+    rationale?: string;
+  };
+  const specs: Spec[] = [
+    // resolved: confident and right
+    { s: '이번 달 책 4권을 완독한다', domain: 'personal', created: -380, horizon: 30, p: [0.75, 0.85], outcome: 'yes', rationale: '출퇴근 독서 시간이 하루 40분 있다' },
+    { s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'climate', created: -350, horizon: 40, p: [0.9], outcome: 'yes' },
+    { s: '동네 단골 카페 아메리카노 가격이 연내 오른다', domain: 'economy', created: -400, horizon: 200, p: [0.75, 0.8], outcome: 'yes', rationale: '원두 가격 상승 뉴스, 주변 카페들 인상' },
+    { s: '기숙사 1지망 호실에 배정된다', domain: 'personal', created: -320, horizon: 25, p: [0.25, 0.2], outcome: 'no', rationale: '1지망 경쟁률이 작년 3:1' },
+    { s: '토익 850점 이상을 받는다', domain: 'personal', created: -300, horizon: 60, p: [0.65, 0.75], outcome: 'yes' },
+    { s: '팀 프로젝트 데모를 마감 하루 전까지 완성한다', domain: 'science_tech', created: -150, horizon: 35, p: [0.6, 0.7], outcome: 'yes' },
+    // resolved: confident and wrong
+    { s: '처음 지원한 동아리 면접에 합격한다', domain: 'society', created: -390, horizon: 20, p: [0.85], outcome: 'no', rationale: '선배 추천을 받았다' },
+    { s: '석 달 연속 생활비를 월 80만원 이하로 유지한다', domain: 'economy', created: -360, horizon: 95, p: [0.75, 0.7], outcome: 'no' },
+    { s: '하프마라톤을 2시간 안에 완주한다', domain: 'personal', created: -250, horizon: 90, p: [0.8, 0.85], outcome: 'no', rationale: '연습 기록 1시간 54분' },
+    { s: '쓰던 노트북을 중고로 40만원 이상에 판다', domain: 'economy', created: -210, horizon: 30, p: [0.7], outcome: 'no' },
+    // resolved: uncertain calls
+    { s: '신작 스마트폰이 출시 첫 주에 품절된다', domain: 'science_tech', created: -340, horizon: 30, p: [0.55], outcome: 'yes' },
+    { s: '수강신청에서 원하는 교양 3과목을 모두 잡는다', domain: 'personal', created: -270, horizon: 10, p: [0.4], outcome: 'yes' },
+    { s: '여름 동안 주 3회 수영을 유지한다', domain: 'personal', created: -240, horizon: 70, p: [0.6, 0.5], outcome: 'no' },
+    { s: '겨울 자취방 전기요금이 한 달 7만원을 넘는다', domain: 'real_estate', created: -230, horizon: 70, p: [0.45], outcome: 'yes' },
+    { s: '학기 공모전에서 입상한다', domain: 'personal', created: -300, horizon: 120, p: [0.3, 0.25], outcome: 'no' },
+    { s: '동기 모임 6명이 모두 참석한다', domain: 'society', created: -160, horizon: 14, p: [0.35], outcome: 'no' },
+    { s: '2학기 성적 장학금 심사에 통과한다', domain: 'personal', created: -330, horizon: 200, p: [0.6, 0.7], outcome: 'yes' },
+    // research only: a paper (mock) portfolio, never investment advice
+    { s: '모의투자 ETF 포트폴리오가 6개월 뒤 플러스 수익률이다 (연구용)', domain: 'stocks', created: -380, horizon: 185, p: [0.6, 0.55], outcome: 'yes' },
+    // not wrong, not right: kept apart from scoring
+    { s: '학교 앞 신규 버스 노선이 연내 개통된다', domain: 'society', created: -420, horizon: 300, p: [0.6], outcome: 'annulled' },
+    { s: '연말 공연 티켓 예매에 성공한다', domain: 'personal', created: -100, horizon: 40, p: [0.5], cancel: '공연이 취소되어 예측을 철회' },
+    // open: long-game bets
+    { s: '졸업 전까지 정보처리기사 자격증을 딴다', domain: 'personal', created: -150, horizon: 540, p: [0.6, 0.7] },
+    { s: '2년 안에 부모님 집에서 독립한다', domain: 'real_estate', created: -90, horizon: 700, p: [0.45] },
+    { s: '내년 여름까지 1,000만원을 모은다', domain: 'economy', created: -200, horizon: 400, p: [0.5, 0.4] },
+    { s: '사이드 프로젝트 앱을 6개월 안에 출시한다', domain: 'science_tech', created: -60, horizon: 180, p: [0.4, 0.35] },
+    { s: '영어 단어 하루 30개 습관을 100일 이어간다', domain: 'personal', created: -40, horizon: 100, p: [0.5, 0.6] },
+    { s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', created: -12, horizon: 18, p: [0.55] },
+    { s: '이번 학기 평점이 4.0 이상이다', domain: 'personal', created: -30, horizon: 70, p: [0.55, 0.65, 0.6], rationale: '중간고사 결과가 좋았다. 다만 기말 과제가 많다' },
+    // open but past its deadline: shows up under "판정할 차례"
+    { s: '한 달 동안 운동을 12회 이상 기록한다', domain: 'personal', created: -32, horizon: 30, p: [0.7] },
+  ];
+  const ids = new Map<string, string>();
+  for (const x of specs) {
+    at(day(x.created));
     let f;
-    const resolveBy = day(created + horizon);
     [db, f] = A.createForecast(db, {
-      statement: `[예시] 가상 명제 #${String(i).padStart(2, '0')} (${domain})`,
-      domain,
-      resolveBy,
-      resolutionCriteria: '가상 판정 기준 — 데모용',
+      statement: `[예시] ${x.s}`,
+      domain: x.domain,
+      resolveBy: day(x.created + x.horizon),
+      resolutionCriteria: '가상 판정 기준 (데모용)',
       resolutionSource: '데모 데이터 (실제 출처 없음)',
-      rationale: '데모용 근거',
-      counterArguments: '데모용 반대 근거',
-      probability: p0,
+      rationale: x.rationale ?? '',
+      probability: x.p[0]!,
     }, ctx);
-    if (created + horizon >= 0) continue; // still open
-    at(day(created + Math.floor(horizon / 2)));
-    const p1 = Math.round(Math.min(0.98, Math.max(0.02, p0 + (rnd() - 0.5) * 0.3)) * 20) / 20;
-    db = A.reviseForecast(db, f.id, { probability: p1, reason: '데모: 중간 정보 반영' }, ctx);
-    at(day(created + horizon), 5);
-    const roll = rnd();
-    const outcome = i % 11 === 0 ? 'annulled' : roll < pTrue ? 'yes' : 'no';
-    db = A.resolveForecast(db, f.id, { outcome, note: '데모 판정 (가상 결과)' }, ctx);
+    ids.set(x.s, f.id);
+    const end = Math.min(x.created + x.horizon, 0);
+    x.p.slice(1).forEach((p, k) => {
+      at(day(x.created + Math.round(((end - x.created) * (k + 1)) / x.p.length)), 4);
+      db = A.reviseForecast(db, f.id, { probability: p, reason: '데모: 새 정보 반영' }, ctx);
+    });
+    if (x.cancel) {
+      at(day(x.created + 10), 6);
+      db = A.cancelForecast(db, f.id, x.cancel, ctx);
+    } else if (x.outcome) {
+      at(day(x.created + x.horizon), 5 + Math.floor(rnd() * 4));
+      db = A.resolveForecast(db, f.id, { outcome: x.outcome, note: x.outcome === 'annulled' ? '노선 계획이 철회되어 판정 불가 (가상)' : '데모 판정 (가상 결과)' }, ctx);
+    }
   }
-
-  // ── Forecasts: open, human-readable
-  at(day(-30));
-  let f1;
-  [db, f1] = A.createForecast(db, {
-    statement: '[예시] 이번 학기 평점이 4.0 이상이다',
-    domain: 'personal',
-    resolveBy: day(40),
-    resolutionCriteria: '학사 시스템 성적 공시 기준 평점 4.0/4.5 이상',
-    resolutionSource: '학교 학사 시스템',
-    rationale: '중간고사 결과가 좋았다',
-    counterArguments: '기말 과제가 많다',
-    probability: 0.55,
-  }, ctx);
-  at(day(-10));
-  db = A.reviseForecast(db, f1.id, { probability: 0.65, reason: '팀 과제 A 받음' }, ctx);
-  at(day(-2));
-  db = A.reviseForecast(db, f1.id, { probability: 0.6, reason: '기말 범위가 넓음' }, ctx);
-
-  at(day(-20));
-  [db] = A.createForecast(db, {
-    statement: '[예시] 다음 달 안에 운동 12회 이상 기록한다',
-    domain: 'personal',
-    resolveBy: day(-1),
-    resolutionCriteria: '운동 앱 기록 12회 이상',
-    probability: 0.7,
+  // one painful miss already looked back on, so the "되짚기" progress is visible
+  at(day(-155));
+  [db] = A.addReview(db, {
+    targetType: 'forecast',
+    targetId: ids.get('하프마라톤을 2시간 안에 완주한다')!,
+    structured: {
+      summary: '연습 기록만 보고 대회 당일 조건을 빼먹었다.',
+      missingVariables: ['대회 당일 기온 (연습 때보다 9도 높음)', '코스 후반 오르막'],
+      wrongAssumptions: ['평지 연습 페이스가 그대로 유지될 것'],
+      hindsightBias: ['결과를 알고 나니 더워서 당연히 못 했다고 느껴짐. 당시 예보는 확인하지 않았다'],
+      lessons: ['체력 관련 예측은 당일 환경 변수를 따로 적는다'],
+      counterfactualNotes: [],
+      questionsForUser: [],
+    },
   }, ctx);
 
   // restore "now" so the import / switch event carries the real time

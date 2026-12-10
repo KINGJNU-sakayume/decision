@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import type { Forecast } from '../../domain/schema';
 import { fmtDate, fmtPct } from '../../i18n/format';
+import { useT } from '../../i18n/i18n';
 import { AXIS, GRID, INK2, SERIES, Tooltip, useWidth, type TipState } from './common';
 
 const DAY = 86_400_000;
 
 /** Step line: a probability holds until the next revision. One series → no legend. */
-export function ProbabilityTimeline({ forecast, today, outcomeLabel }: { forecast: Forecast; today: string; outcomeLabel?: string }) {
+export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 200 }: { forecast: Forecast; today: string; outcomeLabel?: string; height?: number }) {
+  const t = useT();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<TipState | null>(null);
-  const H = 200;
+  const H = height;
   const m = { l: 40, r: 16, t: 12, b: 26 };
   const revs = forecast.revisions;
   const t0 = Date.parse(revs[0]!.at);
@@ -31,7 +33,7 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel }: { forecas
 
   return (
     <div ref={ref} className="relative w-full" onMouseLeave={() => setTip(null)}>
-      <svg width={width} height={H} role="img" aria-label="probability timeline">
+      <svg width={width} height={H} role="img" aria-label={t('fc.timeline')}>
         {ticks.map((p) => (
           <g key={p}>
             <line x1={m.l} x2={width - m.r} y1={y(p)} y2={y(p)} stroke={p === 0 ? AXIS : GRID} strokeWidth={1} />
@@ -44,8 +46,9 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel }: { forecas
           </text>
         ))}
         <line x1={x(deadline)} x2={x(deadline)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth={1} />
-        <text x={x(deadline) - 4} y={m.t + 10} textAnchor="end" fontSize={10} fill={INK2}>deadline</text>
-        <path d={d} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <text x={x(deadline) - 4} y={m.t + 10} textAnchor="end" fontSize={10} fill={INK2}>{t('chart.deadline')}</text>
+        <path d={`${d}V${y(0)}H${x(t0)}Z`} fill={SERIES} opacity={0.08} />
+        <path d={d} fill="none" stroke={SERIES} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         {revs.map((r, i) => {
           const cx = x(Date.parse(r.at));
           const cy = y(r.probability);

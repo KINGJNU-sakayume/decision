@@ -13,7 +13,21 @@ export interface NewForecastInput {
   probability: number;
   initialReason?: string;
   tags?: string[];
+  imageUrl?: string;
   isSample?: boolean;
+}
+
+/** Cover images are optional; when given they must be absolute http(s) URLs. */
+export function normImageUrl(url: string | undefined): string {
+  const u = (url ?? '').trim();
+  if (!u) return '';
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error();
+  } catch {
+    throw new DomainError('invalid_url');
+  }
+  return u;
 }
 
 function checkProbability(p: number) {
@@ -27,6 +41,7 @@ export function createForecast(input: NewForecastInput, ctx: Ctx, author: Author
   if (!criteria) throw new DomainError('criteria_required');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.resolveBy)) throw new DomainError('invalid_date');
   checkProbability(input.probability);
+  const imageUrl = normImageUrl(input.imageUrl);
   const now = ctx.now();
   if (input.resolveBy < localDate(now)) throw new DomainError('deadline_in_past');
 
@@ -51,6 +66,7 @@ export function createForecast(input: NewForecastInput, ctx: Ctx, author: Author
     tags: input.tags ?? [],
     ...(input.isSample ? { isSample: true } : {}),
     domain: input.domain,
+    imageUrl,
     lockHash,
     revisions: [{ ...rev, prevHash: lockHash, hash: revisionHash(rev, lockHash) }],
     clarifications: [],
@@ -117,9 +133,21 @@ export function addClarification(f: Forecast, text: string, ctx: Ctx, author: Au
   return { ...f, updatedAt: at, clarifications: [...f.clarifications, { id: ctx.id(), at, text: t, author }] };
 }
 
-/** Only non-locked metadata may change after creation. */
-export function updateForecastMeta(f: Forecast, input: { domain?: string; tags?: string[] }, ctx: Ctx): Forecast {
-  return { ...f, updatedAt: ctx.now(), domain: input.domain ?? f.domain, tags: input.tags ?? f.tags };
+export interface ForecastMetaInput {
+  domain?: string;
+  tags?: string[];
+  imageUrl?: string;
+}
+
+/** Only non-locked metadata may change after creation (also after resolution). */
+export function updateForecastMeta(f: Forecast, input: ForecastMetaInput, ctx: Ctx): Forecast {
+  return {
+    ...f,
+    updatedAt: ctx.now(),
+    domain: input.domain ?? f.domain,
+    tags: input.tags ?? f.tags,
+    imageUrl: input.imageUrl !== undefined ? normImageUrl(input.imageUrl) : f.imageUrl,
+  };
 }
 
 export type ForecastStatus = 'open' | 'overdue' | 'resolved' | 'cancelled';

@@ -104,6 +104,7 @@ function mergeForecast(cur: Forecast, inc: Forecast): { value: Forecast; reason?
     ...cur,
     domain: meta.domain,
     tags: meta.tags,
+    imageUrl: meta.imageUrl,
     updatedAt: meta.updatedAt,
     revisions,
     resolution,

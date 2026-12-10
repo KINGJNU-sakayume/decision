@@ -13,15 +13,15 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'Decision — personal judgment lab',
         short_name: 'Decision',
         description: '의사결정·예측을 기록하고 실제 결과와 비교해 판단력을 검증하는 개인 연구소',
         lang: 'ko',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#f2f2f7',
+        background_color: '#f2f2f7',
         display: 'standalone',
         start_url: '.',
         icons: [
@@ -33,7 +33,7 @@ export default defineConfig({
     }),
   ],
   build: {
-    // single-user offline PWA: one bundle (zod + react) is acceptable
+    // routes are lazy-loaded; the entry chunk is react + react-dom + router + zod + the store
     chunkSizeWarningLimit: 700,
   },
   test: {

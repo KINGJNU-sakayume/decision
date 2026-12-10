@@ -1,20 +1,33 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { BookOpen, Ellipsis, Lightbulb, NotebookPen, Pencil, Smile, Sparkles, Trash2, Waypoints, X } from 'lucide-react';
 import * as A from '../domain/actions';
 import { chosenOption } from '../domain/retrospective';
 import type { Counterfactual, Retrospective } from '../domain/schema';
-import { fmtDateTime } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { store } from '../store/store';
 import { MiniLine } from '../ui/charts/MiniLine';
-import { useAction, useDB } from '../ui/hooks';
-import { ReviewsPanel } from '../ui/Reviews';
-import { AuthorBadge, Button, Card, EmptyState, ErrorText, Field, Input, KV, Notice, PageHeader, SampleBadge, Select, TextArea } from '../ui/ui';
+import { useAction, useDB, useSheets, useTitle } from '../ui/hooks';
+import { InsetList, ListRow, RowIcon } from '../ui/List';
+import { Menu } from '../ui/Menu';
+import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
+import { Sheet, SheetGroup } from '../ui/Sheet';
+import { toast } from '../ui/Toast';
+import { AuthorBadge, Badge, Button, cx, EmptyState, ErrorText, Field, Input, KV, LinkButton, Notice, PageHeader, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
 import { OptionsEditor } from './Retrospectives';
 
-function EditForm({ r, onDone }: { r: Retrospective; onDone: () => void }) {
+type SheetKey = 'edit' | 'cf' | 'sat' | 'lesson' | 'then' | 'reviews' | 'llm';
+type Base = { r: Retrospective; open: boolean; onClose: () => void };
+
+function useSave(onClose: () => void) {
   const t = useT();
   const [run, error] = useAction();
+  return [(fn: Parameters<typeof store.apply>[0]) => { if (run(() => store.apply(fn))) { toast(t('common.saved')); onClose(); } }, error] as const;
+}
+
+function EditSheet({ r, open, onClose }: Base) {
+  const t = useT();
+  const [save, error] = useSave(onClose);
   const [f, setF] = useState({
     title: r.title,
     decidedOn: r.decidedOn ?? '',
@@ -26,24 +39,101 @@ function EditForm({ r, onDone }: { r: Retrospective; onDone: () => void }) {
     actualOutcome: r.actualOutcome,
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const keys = [['context', 'rt.context'], ['reasoning', 'rt.reasoning'], ['values', 'rt.values'], ['expectedOutcome', 'rt.expected']] as const;
   return (
-    <Card title={t('common.edit')}>
-      <div className="flex flex-col gap-4">
+    <Sheet open={open} onClose={onClose} title={t('common.edit')} submitDisabled={!f.title.trim()} onSubmit={() => save((db, ctx) => A.updateRetrospective(db, r.id, { ...f, options: f.options.filter((o) => o.label.trim()) }, ctx))}>
+      <SheetGroup>
         <Field label={t('rt.name')} required>{(id) => <Input id={id} value={f.title} onChange={(e) => set('title', e.target.value)} />}</Field>
         <Field label={t('rt.decidedOn')}>{(id) => <Input id={id} type="date" value={f.decidedOn} onChange={(e) => set('decidedOn', e.target.value)} />}</Field>
-        <OptionsEditor options={f.options} onChange={(o) => set('options', o as typeof f.options)} />
-        {(['context', 'reasoning', 'values', 'expectedOutcome', 'actualOutcome'] as const).map((k) => (
-          <Field key={k} label={t(k === 'context' ? 'rt.context' : k === 'reasoning' ? 'rt.reasoning' : k === 'values' ? 'rt.values' : k === 'expectedOutcome' ? 'rt.expected' : 'rt.actual')} hint={k === 'actualOutcome' ? t('rt.actualHelp') : undefined}>
-            {(id) => <TextArea id={id} value={f[k]} onChange={(e) => set(k, e.target.value)} />}
-          </Field>
-        ))}
-        <ErrorText>{error}</ErrorText>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onDone}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={() => { if (run(() => store.apply((db, ctx) => A.updateRetrospective(db, r.id, { ...f, options: f.options.filter((o) => o.label.trim()) }, ctx)))) onDone(); }}>{t('common.save')}</Button>
+      </SheetGroup>
+      <OptionsEditor options={f.options} onChange={(o) => set('options', o as typeof f.options)} />
+      <SheetGroup title={t('rt.then')}>
+        {keys.map(([k, label]) => <Field key={k} label={t(label)}>{(id) => <TextArea id={id} value={f[k]} onChange={(e) => set(k, e.target.value)} />}</Field>)}
+      </SheetGroup>
+      <SheetGroup title={t('rt.now')} footer={t('rt.actualHelp')}>
+        <Field label={t('rt.actual')}>{(id) => <TextArea id={id} value={f.actualOutcome} onChange={(e) => set('actualOutcome', e.target.value)} />}</Field>
+      </SheetGroup>
+      <ErrorText>{error}</ErrorText>
+    </Sheet>
+  );
+}
+
+function CounterfactualSheet({ r, open, onClose }: Base) {
+  const t = useT();
+  const [save, error] = useSave(onClose);
+  const notChosen = r.options.filter((o) => !o.chosen);
+  const [optionId, setOptionId] = useState(notChosen[0]?.id ?? '');
+  const [text, setText] = useState('');
+  const [conf, setConf] = useState<Counterfactual['confidence']>('low');
+  return (
+    <Sheet open={open} onClose={onClose} title={t('rt.addCf')} submitLabel={t('common.add')} submitDisabled={!optionId || !text.trim()} onSubmit={() => save((db, ctx) => A.addCounterfactual(db, r.id, { optionId, speculation: text, confidence: conf }, ctx))}>
+      <Notice>{t('rt.hypotheticalHelp')}</Notice>
+      <SheetGroup>
+        <Field label={t('rt.notChosenOption')}>
+          {(id) => (
+            <Select id={id} value={optionId} onChange={(e) => setOptionId(e.target.value)}>
+              {notChosen.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </Select>
+          )}
+        </Field>
+        <Field label={t('rt.speculation')}>{(id) => <TextArea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('rt.speculationPh')} />}</Field>
+        <Field label={t('rt.confidence')}>
+          {() => <Segmented full label={t('rt.confidence')} value={conf} onChange={setConf} options={(['low', 'medium', 'high'] as const).map((c) => ({ value: c, label: t(`rt.conf.${c}`) }))} />}
+        </Field>
+      </SheetGroup>
+      <ErrorText>{error}</ErrorText>
+    </Sheet>
+  );
+}
+
+function SatisfactionSheet({ r, open, onClose }: Base) {
+  const t = useT();
+  const [save, error] = useSave(onClose);
+  const [score, setScore] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  return (
+    <Sheet open={open} onClose={onClose} title={t('rt.addSatisfaction')} submitDisabled={score === null} onSubmit={() => save((db, ctx) => A.addSatisfaction(db, r.id, { score: score!, note }, ctx))}>
+      <SheetGroup footer={t('rt.satisfactionHelp')}>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('dc.satisfaction')}>
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={score === n} onClick={() => setScore(n)} className={cx('tnum h-10 w-10 rounded-full text-[16px] font-semibold', score === n ? 'bg-accent text-white' : 'bg-fill')}>{n}</button>
+          ))}
         </div>
+        <Field label={t('common.note')}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+      </SheetGroup>
+      <ErrorText>{error}</ErrorText>
+    </Sheet>
+  );
+}
+
+function LessonSheet({ r, open, onClose }: Base) {
+  const t = useT();
+  const [save, error] = useSave(onClose);
+  const [text, setText] = useState('');
+  return (
+    <Sheet open={open} onClose={onClose} title={t('rt.addLesson')} submitLabel={t('common.add')} submitDisabled={!text.trim()} onSubmit={() => save((db, ctx) => A.addLesson(db, r.id, text, ctx))}>
+      <SheetGroup footer={t('rt.lessonHelp')}>
+        <Field label={t('rt.lesson')}>{(id) => <TextArea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
+      </SheetGroup>
+      <ErrorText>{error}</ErrorText>
+    </Sheet>
+  );
+}
+
+function ThenSheet({ r, open, onClose }: Base) {
+  const t = useT();
+  return (
+    <Sheet open={open} onClose={onClose} title={t('rt.then')}>
+      <div className="rounded-xl bg-surface px-4">
+        <dl>
+          <KV k={t('rt.context')}>{r.context}</KV>
+          <KV k={t('rt.reasoning')}>{r.reasoning}</KV>
+          <KV k={t('rt.values')}>{r.values}</KV>
+          <KV k={t('rt.expected')}>{r.expectedOutcome}</KV>
+        </dl>
       </div>
-    </Card>
+      <Notice>{t('rt.hindsightNote')}</Notice>
+    </Sheet>
   );
 }
 
@@ -53,129 +143,143 @@ export function RetroDetail() {
   const nav = useNavigate();
   const db = useDB();
   const r = db.retrospectives.find((x) => x.id === id);
+  const sheets = useSheets<SheetKey>();
   const [run, error] = useAction();
-  const [editing, setEditing] = useState(false);
-  const [cfOption, setCfOption] = useState('');
-  const [cfText, setCfText] = useState('');
-  const [cfConf, setCfConf] = useState<Counterfactual['confidence']>('low');
-  const [score, setScore] = useState('');
-  const [scoreNote, setScoreNote] = useState('');
-  const [lesson, setLesson] = useState('');
+  useTitle(r?.title ?? '');
 
-  if (!r) return <EmptyState action={<Link to="/retro"><Button>{t('common.back')}</Button></Link>}>404</EmptyState>;
+  if (!r) return <EmptyState action={<LinkButton to="/retro">{t('common.back')}</LinkButton>}>{t('common.notFound')}</EmptyState>;
   const chosen = chosenOption(r);
   const notChosen = r.options.filter((o) => !o.chosen);
+  const reviews = db.reviews.filter((x) => x.targetId === r.id);
+  const lastSat = r.satisfaction[r.satisfaction.length - 1];
 
   return (
     <>
       <PageHeader
+        size="detail"
+        back={{ to: '/retro', label: t('rt.title') }}
         title={r.title}
-        subtitle={<span className="flex flex-wrap items-center gap-2"><SampleBadge show={r.isSample} /><span className="tnum">{t('rt.decidedOn')} {r.decidedOn ?? '–'}</span><span>· {t('common.createdAt')} {fmtDateTime(r.createdAt)}</span></span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2"><SampleBadge show={r.isSample} /><span className="tnum">{t('rt.decidedOn')} {r.decidedOn ?? '–'}</span></span>}
         actions={
-          <>
-            {!editing && <Button onClick={() => setEditing(true)}>{t('common.edit')}</Button>}
-            <Button variant="ghost" onClick={() => { if (confirm(t('rt.confirmDelete')) && run(() => store.apply((d, ctx) => A.deleteEntity(d, 'retrospectives', r.id, ctx)))) nav('/retro'); }}>{t('common.delete')}</Button>
-            <Link to="/retro"><Button variant="ghost">{t('common.back')}</Button></Link>
-          </>
+          <Menu
+            label={t('common.actions')}
+            trigger={<Ellipsis size={20} />}
+            items={[
+              { label: t('common.edit'), icon: <Pencil size={18} />, onSelect: () => sheets.show('edit') },
+              { label: t('rt.addCf'), icon: <Waypoints size={18} />, onSelect: () => sheets.show('cf'), hidden: notChosen.length === 0 },
+              { label: t('rt.addSatisfaction'), icon: <Smile size={18} />, onSelect: () => sheets.show('sat') },
+              { label: t('rt.addLesson'), icon: <Lightbulb size={18} />, onSelect: () => sheets.show('lesson') },
+              { label: t('llm.title'), icon: <Sparkles size={18} />, onSelect: () => sheets.show('llm') },
+              {
+                label: t('common.delete'),
+                icon: <Trash2 size={18} />,
+                destructive: true,
+                onSelect: () => {
+                  if (confirm(t('rt.confirmDelete')) && run(() => store.apply((d, ctx) => A.deleteEntity(d, 'retrospectives', r.id, ctx)))) nav('/retro');
+                },
+              },
+            ]}
+          />
         }
       />
       <ErrorText>{error}</ErrorText>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {editing ? (
-            <EditForm r={r} onDone={() => setEditing(false)} />
-          ) : (
-            <Card title={t('rt.context')}>
-              <dl>
-                <KV k={t('rt.context')}>{r.context}</KV>
-                <KV k={t('rt.reasoning')}>{r.reasoning}</KV>
-                <KV k={t('rt.values')}>{r.values}</KV>
-                <KV k={t('rt.expected')}>{r.expectedOutcome}</KV>
-              </dl>
-            </Card>
-          )}
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="rounded-lg border-2 border-accent/50 bg-surface p-4" aria-label={t('rt.actual')}>
-              <div className="mb-1 text-xs font-semibold tracking-wide text-accent-ink uppercase">● {t('rt.actual')}</div>
-              <div className="mb-2 text-sm font-semibold">✓ {chosen?.label ?? '–'}</div>
-              <p className="text-sm whitespace-pre-wrap">{r.actualOutcome || <span className="text-ink-2">–</span>}</p>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="grid gap-3 md:grid-cols-2">
+            <section className="rounded-2xl bg-surface p-5 shadow-card ring-2 ring-accent/60" aria-label={t('rt.actual')}>
+              <div className="mb-1 text-[12px] font-semibold tracking-wide text-accent-ink uppercase">{t('rt.actualShort')}</div>
+              <div className="mb-2 text-[17px] font-semibold">✓ {chosen?.label ?? '–'}</div>
+              <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{r.actualOutcome || <span className="text-ink-3">{t('rt.noActual')}</span>}</p>
             </section>
-            <section className="rounded-lg border-2 border-dashed border-line-strong bg-surface p-4" aria-label={t('rt.hypothetical')}>
-              <div className="mb-1 text-xs font-semibold tracking-wide text-ink-2 uppercase">◌ {t('rt.hypothetical')}</div>
-              <p className="mb-2 text-xs text-ink-2">{t('rt.hypotheticalHelp')}</p>
-              <div className="flex flex-col gap-2">
-                {r.counterfactuals.map((c) => (
-                  <div key={c.id} className="rounded-md bg-surface-2 p-2 text-sm italic">
-                    <div className="mb-1 flex flex-wrap items-center gap-2 text-xs not-italic text-ink-2">
-                      <strong className="text-ink">{r.options.find((o) => o.id === c.optionId)?.label}</strong>
-                      <span>{t('rt.confidence')}: {t(`rt.conf.${c.confidence}`)}</span>
-                      <AuthorBadge author={c.author} />
+            <section className="rounded-2xl border-2 border-dashed border-line-strong p-5" aria-label={t('rt.hypothetical')}>
+              <div className="mb-1 text-[12px] font-semibold tracking-wide text-ink-2 uppercase">{t('rt.hypotheticalShort')}</div>
+              {r.counterfactuals.length === 0 ? (
+                <p className="text-[15px] text-ink-3">{notChosen.length ? t('rt.noCf') : t('rt.noAlternatives')}</p>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {r.counterfactuals.map((c) => (
+                    <div key={c.id}>
+                      <div className="mb-0.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
+                        <strong className="text-ink">{r.options.find((o) => o.id === c.optionId)?.label}</strong>
+                        <span>{t('rt.confidence')} {t(`rt.conf.${c.confidence}`)}</span>
+                        {c.author.kind === 'llm' && <AuthorBadge author={c.author} />}
+                      </div>
+                      <p className="text-[15px] italic">{c.speculation}</p>
                     </div>
-                    {c.speculation}
-                  </div>
-                ))}
-              </div>
-              {notChosen.length > 0 && (
-                <div className="mt-3 flex flex-col gap-2">
-                  <Select aria-label={t('dc.option')} value={cfOption} onChange={(e) => setCfOption(e.target.value)}>
-                    <option value="">{t('rt.notChosen')}…</option>
-                    {notChosen.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-                  </Select>
-                  <TextArea aria-label={t('rt.speculation')} placeholder={t('rt.speculation')} rows={2} value={cfText} onChange={(e) => setCfText(e.target.value)} />
-                  <div className="flex gap-2">
-                    <Select aria-label={t('rt.confidence')} value={cfConf} onChange={(e) => setCfConf(e.target.value as Counterfactual['confidence'])}>
-                      {(['low', 'medium', 'high'] as const).map((c) => <option key={c} value={c}>{t('rt.confidence')}: {t(`rt.conf.${c}`)}</option>)}
-                    </Select>
-                    <Button size="sm" className="h-10" onClick={() => { if (run(() => store.apply((d, ctx) => A.addCounterfactual(d, r.id, { optionId: cfOption, speculation: cfText, confidence: cfConf }, ctx)))) setCfText(''); }}>{t('rt.addCf')}</Button>
-                  </div>
+                  ))}
                 </div>
               )}
+              {notChosen.length > 0 && <button type="button" onClick={() => sheets.show('cf')} className="mt-3 text-[15px] text-accent-ink">{t('rt.addCf')}</button>}
             </section>
           </div>
 
-          <ReviewsPanel targetType="retrospective" targetId={r.id} onAdoptLesson={(text) => {
-            const rv = db.reviews.find((x) => x.targetId === r.id && x.structured?.lessons.includes(text));
-            run(() => store.apply((d, ctx) => A.addLesson(d, r.id, text, ctx, rv?.author ?? { kind: 'user' })));
-          }} />
+          <section className="rounded-2xl bg-surface p-5 shadow-card" aria-label={t('rt.lessons')}>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-[17px] font-semibold">{t('rt.lessons')}</h2>
+              <Button size="sm" variant="tinted" onClick={() => sheets.show('lesson')}>{t('common.add')}</Button>
+            </div>
+            {r.lessons.length === 0 ? <p className="text-[15px] text-ink-3">{t('rt.noLessons')}</p> : (
+              <ul className="flex flex-col">
+                {r.lessons.map((l) => (
+                  <li key={l.id} className="flex items-start gap-3 border-b border-line py-2.5 last:border-0">
+                    <Lightbulb size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px]">{l.text}</p>
+                      {l.author.kind === 'llm' && <div className="mt-1"><AuthorBadge author={l.author} /></div>}
+                    </div>
+                    <button type="button" aria-label={t('common.remove')} onClick={() => run(() => store.apply((d, ctx) => A.removeLesson(d, r.id, l.id, ctx)))} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-fill hover:text-ink"><X size={16} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card title={t('rt.satisfaction')}>
-            {r.satisfaction.length > 0 && <MiniLine points={r.satisfaction.map((s) => ({ at: s.at, v: s.score }))} />}
-            <ul className="mt-2 flex flex-col gap-1 text-sm">
-              {r.satisfaction.map((s) => <li key={s.id} className="tnum flex gap-2"><span className="text-ink-2">{s.at.slice(0, 10)}</span><strong>{s.score}/10</strong><span className="text-ink-2">{s.note}</span></li>)}
-            </ul>
-            <div className="mt-3 flex flex-col gap-2">
-              <div className="flex gap-2">
-                <Input aria-label={t('dc.satisfaction')} type="number" min={1} max={10} placeholder="1–10" value={score} onChange={(e) => setScore(e.target.value)} className="tnum w-20" />
-                <Input aria-label={t('common.note')} placeholder={t('common.note')} value={scoreNote} onChange={(e) => setScoreNote(e.target.value)} />
-              </div>
-              <Button size="sm" disabled={!score} onClick={() => { if (run(() => store.apply((d, ctx) => A.addSatisfaction(d, r.id, { score: Number(score), note: scoreNote }, ctx)))) { setScore(''); setScoreNote(''); } }}>{t('rt.addSatisfaction')}</Button>
+        <div className="flex min-w-0 flex-col gap-6">
+          <section className="rounded-2xl bg-surface p-5 shadow-card" aria-label={t('rt.satisfaction')}>
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[15px] font-semibold">{t('rt.satisfaction')}</h2>
+              <button type="button" onClick={() => sheets.show('sat')} className="text-[15px] text-accent-ink">{t('rt.record')}</button>
             </div>
-          </Card>
-
-          <Card title={t('rt.lessons')}>
-            <ul className="flex flex-col gap-2">
-              {r.lessons.map((l) => (
-                <li key={l.id} className="flex items-start gap-2 text-sm">
-                  <span className="text-ink-2">•</span>
-                  <div className="flex-1">
-                    <p>{l.text}</p>
-                    <AuthorBadge author={l.author} />
-                  </div>
-                  <Button size="sm" variant="ghost" aria-label={t('common.remove')} onClick={() => run(() => store.apply((d, ctx) => A.removeLesson(d, r.id, l.id, ctx)))}>×</Button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex flex-col gap-2">
-              <TextArea aria-label={t('rt.addLesson')} rows={2} value={lesson} onChange={(e) => setLesson(e.target.value)} />
-              <Button size="sm" disabled={!lesson.trim()} onClick={() => { if (run(() => store.apply((d, ctx) => A.addLesson(d, r.id, lesson, ctx)))) setLesson(''); }}>{t('rt.addLesson')}</Button>
-            </div>
-          </Card>
-          <Notice>{t('rt.hindsightNote')}</Notice>
+            {lastSat ? (
+              <>
+                <div className="tnum mt-1 text-[34px] font-bold">{lastSat.score}<span className="text-[18px] text-ink-2">/10</span></div>
+                {r.satisfaction.length > 1 && <MiniLine points={r.satisfaction.map((s) => ({ at: s.at, v: s.score }))} height={56} />}
+                {lastSat.note && <p className="text-[13px] text-ink-2">{lastSat.note}</p>}
+              </>
+            ) : <p className="mt-1 text-[15px] text-ink-3">{t('common.none')}</p>}
+          </section>
+          <InsetList>
+            <ListRow onClick={() => sheets.show('then')} chevron icon={<RowIcon color="#5856d6"><BookOpen size={16} /></RowIcon>} label={t('rt.then')} />
+            <ListRow
+              onClick={() => sheets.show('reviews')}
+              chevron
+              icon={<RowIcon color="#af52de"><NotebookPen size={16} /></RowIcon>}
+              label={t('rv.title')}
+              accessory={reviews.some((x) => x.author.kind === 'llm') ? <Badge tone="llm"><Sparkles size={10} /> LLM</Badge> : undefined}
+              value={String(reviews.length)}
+            />
+          </InsetList>
         </div>
       </div>
+
+      <EditSheet r={r} open={sheets.is('edit')} onClose={sheets.close} />
+      <CounterfactualSheet r={r} open={sheets.is('cf')} onClose={sheets.close} />
+      <SatisfactionSheet r={r} open={sheets.is('sat')} onClose={sheets.close} />
+      <LessonSheet r={r} open={sheets.is('lesson')} onClose={sheets.close} />
+      <ThenSheet r={r} open={sheets.is('then')} onClose={sheets.close} />
+      <ReviewsSheet
+        open={sheets.is('reviews')}
+        onClose={sheets.close}
+        targetType="retrospective"
+        targetId={r.id}
+        onAdoptLesson={(text) => {
+          const rv = db.reviews.find((x) => x.targetId === r.id && x.structured?.lessons.includes(text));
+          if (run(() => store.apply((d, ctx) => A.addLesson(d, r.id, text, ctx, rv?.author ?? { kind: 'user' })))) toast(t('common.saved'));
+        }}
+      />
+      <LlmReviewSheet open={sheets.is('llm')} onClose={sheets.close} targetType="retrospective" targetId={r.id} />
     </>
   );
 }

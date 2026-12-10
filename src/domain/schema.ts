@@ -86,6 +86,8 @@ export const Forecast = z.object({
   counterArguments: Text.default(''),
   /** 'me' for the user's own forecasts. Forecast Lab (phase 2) adds other forecasters on the same question. */
   forecasterId: z.string().default('me'),
+  /** Optional cover image (http/https URL) shown only on Overview cards. Mutable metadata, not locked. */
+  imageUrl: z.string().default(''),
   /** Hash over the immutable core fields; first revision chains from it. */
   lockHash: z.string(),
   revisions: z.array(Revision).min(1),

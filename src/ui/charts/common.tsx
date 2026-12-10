@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export function useWidth<T extends HTMLElement>(fallback = 600) {
+export function useWidth<T extends HTMLElement>(fallback = 600, min = 240) {
   const ref = useRef<T>(null);
   const [w, setW] = useState(fallback);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.floor(e!.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => setW(Math.max(min, Math.floor(e!.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [min]);
   return [ref, w] as const;
 }
 
@@ -26,7 +26,7 @@ export function Tooltip({ tip, width }: { tip: TipState | null; width: number })
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 w-48 rounded-md border border-line bg-surface px-2.5 py-2 text-xs shadow-lg"
+      className="pointer-events-none absolute z-10 w-48 rounded-[10px] bg-surface px-2.5 py-2 text-xs shadow-pop"
       style={{ left, top: Math.max(tip.y - 10, 0) }}
     >
       {tip.content}

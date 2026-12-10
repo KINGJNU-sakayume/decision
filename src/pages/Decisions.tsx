@@ -1,17 +1,27 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { Plus, Scale, Trash2 } from 'lucide-react';
 import * as A from '../domain/actions';
-import { isReviewDue, predictionRows, weightedScores } from '../domain/decision';
+import { isReviewDue, weightedScores } from '../domain/decision';
 import type { Decision } from '../domain/schema';
-import { fmtDate } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
-import { useAction, useDB, useToday } from '../ui/hooks';
-import { Badge, Button, Card, EmptyState, ErrorText, Field, Input, PageHeader, SampleBadge, Segmented, TextArea } from '../ui/ui';
+import { useAction, useDB, useTitle, useToday } from '../ui/hooks';
+import { InsetList, ListRow, RowIcon } from '../ui/List';
+import { SheetGroup } from '../ui/Sheet';
+import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, PageHeader, SampleBadge, Segmented, TextArea } from '../ui/ui';
+import { DecisionStatus } from './common';
 
-export function DecisionStatus({ d }: { d: Decision }) {
-  const t = useT();
-  return <Badge tone={d.status === 'draft' ? 'neutral' : d.status === 'decided' ? 'accent' : 'good'}>{t(`dc.status.${d.status}`)}</Badge>;
+export { DecisionStatus } from './common';
+
+function leading(d: Decision) {
+  const ws = weightedScores(d);
+  let best: { label: string; w: number } | null = null;
+  for (const o of d.options) {
+    const w = ws.find((x) => x.optionId === o.id)?.weighted;
+    if (w != null && (!best || w > best.w)) best = { label: o.label, w };
+  }
+  return best;
 }
 
 export function DecisionList() {
@@ -19,54 +29,55 @@ export function DecisionList() {
   const db = useDB();
   const today = useToday();
   const integrity = useStore((s) => s.integrity);
-  const [filter, setFilter] = useState<'all' | Decision['status']>('all');
-  const rows = db.decisions.filter((d) => filter === 'all' || d.status === filter).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const [filter, setFilter] = useState<'active' | Decision['status'] | 'all'>('active');
+  useTitle(t('dc.title'));
+  const rows = db.decisions
+    .filter((d) => filter === 'all' || (filter === 'active' ? d.status !== 'closed' : d.status === filter))
+    .sort((a, b) => Number(isReviewDue(b, today)) - Number(isReviewDue(a, today)) || b.updatedAt.localeCompare(a.updatedAt));
   return (
     <>
-      <PageHeader title={t('dc.title')} subtitle={`${db.decisions.length}`} actions={<Link to="/decisions/new"><Button variant="primary">+ {t('dc.new')}</Button></Link>} />
+      <PageHeader title={t('dc.title')} actions={<LinkButton to="/decisions/new" variant="filled" size="sm" className="h-9 w-9 rounded-full !px-0" aria-label={t('dc.new')}><Plus size={22} strokeWidth={2.4} /></LinkButton>} />
       {db.decisions.length === 0 ? (
-        <EmptyState action={<Link to="/decisions/new"><Button variant="primary">{t('dc.new')}</Button></Link>}>{t('common.empty')}</EmptyState>
+        <EmptyState icon={<Scale size={40} />} action={<LinkButton to="/decisions/new" variant="filled">{t('dc.new')}</LinkButton>}>{t('dc.empty')}</EmptyState>
       ) : (
         <>
-          <div className="mb-3">
+          <div className="mb-4">
             <Segmented
               label={t('common.status')}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: t('common.all') },
+                { value: 'active', label: t('fc.view.active') },
                 { value: 'draft', label: t('dc.status.draft') },
-                { value: 'decided', label: t('dc.status.decided') },
+                { value: 'decided', label: t('dc.status.decidedShort') },
                 { value: 'closed', label: t('dc.status.closed') },
               ]}
             />
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {rows.map((d) => {
-              const chosen = d.options.find((o) => o.id === d.chosenOptionId);
-              const ws = weightedScores(d);
-              const best = ws.reduce<{ optionId: string; weighted: number | null } | null>((a, b) => (b.weighted !== null && (a === null || a.weighted === null || b.weighted > a.weighted) ? b : a), null);
-              const rowsP = predictionRows(d).filter((r) => r.actual !== null).length;
-              return (
-                <Link key={d.id} to={`/decisions/${d.id}`} className="block rounded-lg border border-line bg-surface p-4 hover:border-line-strong">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <DecisionStatus d={d} />
-                    <SampleBadge show={d.isSample} />
-                    {isReviewDue(d, today) && <Badge tone="warn">⏰ {t('dc.nextReview')} {d.nextReviewAt}</Badge>}
-                    {integrity.has(d.id) && <Badge tone="bad">⚠ {t('common.integrityWarning')}</Badge>}
-                  </div>
-                  <div className="font-semibold">{d.title}</div>
-                  {d.question && <div className="mt-0.5 text-sm text-ink-2">{d.question}</div>}
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-                    <span>{t('dc.options')} {d.options.length}</span>
-                    {chosen ? <span>✓ <strong className="text-ink">{chosen.label}</strong></span> : best?.weighted != null && <span>{t('dc.weighted')}: {d.options.find((o) => o.id === best.optionId)?.label} ({best.weighted.toFixed(2)})</span>}
-                    {d.status !== 'draft' && <span>{t('dc.compare')} {rowsP}/{d.predictions.length}</span>}
-                    {d.decidedAt && <span className="tnum">{t('dc.decidedAt')} {fmtDate(d.decidedAt)}</span>}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          {rows.length === 0 ? <EmptyState>{t('common.noMatch')}</EmptyState> : (
+            <InsetList>
+              {rows.map((d) => {
+                const chosen = d.options.find((o) => o.id === d.chosenOptionId);
+                const lead = leading(d);
+                return (
+                  <ListRow
+                    key={d.id}
+                    to={`/decisions/${d.id}`}
+                    icon={<RowIcon color={d.status === 'draft' ? '#8e8e93' : d.status === 'decided' ? '#34c759' : '#007aff'}><Scale size={16} /></RowIcon>}
+                    label={d.title}
+                    accessory={<><SampleBadge show={d.isSample} />{integrity.has(d.id) && <Badge tone="bad">⚠</Badge>}</>}
+                    detail={
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <DecisionStatus d={d} />
+                        {isReviewDue(d, today) && <Badge tone="warn">{t('ov.reviewDue')}</Badge>}
+                        {chosen ? <span>✓ {chosen.label}</span> : lead ? <span>{t('dc.leading')}: {lead.label}</span> : <span>{t('dc.optionsN', { n: d.options.length })}</span>}
+                      </span>
+                    }
+                  />
+                );
+              })}
+            </InsetList>
+          )}
         </>
       )}
     </>
@@ -80,37 +91,36 @@ export function DecisionNew() {
   const [title, setTitle] = useState('');
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
+  useTitle(t('dc.new'));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     let id = '';
     const ok = run(() => {
-      id = store.create((db, ctx) => A.createDecision(db, { title, question, options: options.map((label) => ({ label })) }, ctx)).id;
+      id = store.create((db, ctx) => A.createDecision(db, { title, question, options: options.map((label) => ({ label })), reviewIntervalDays: 14 }, ctx)).id;
     });
-    if (ok) nav(`/decisions/${id}`);
+    if (ok) nav(`/decisions/${id}`, { replace: true });
   };
   return (
     <>
-      <PageHeader title={t('dc.new')} actions={<Link to="/decisions"><Button variant="ghost">{t('common.back')}</Button></Link>} />
-      <form onSubmit={submit} className="max-w-2xl">
-        <Card>
-          <div className="flex flex-col gap-4">
-            <Field label={t('dc.name')} required>{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 교대 인근에서 버스로 통학" />}</Field>
-            <Field label={t('dc.question')}>{(id) => <TextArea id={id} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />}</Field>
-            <div className="flex flex-col gap-2">
-              <div className="text-[13px] font-medium">{t('dc.options')}</div>
-              {options.map((o, i) => (
-                <div key={i} className="flex gap-2">
-                  <Input aria-label={`${t('dc.option')} ${i + 1}`} value={o} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`${t('dc.option')} ${i + 1}`} />
-                  {options.length > 1 && <Button variant="ghost" aria-label={t('common.remove')} onClick={() => setOptions(options.filter((_, j) => j !== i))}>×</Button>}
-                </div>
-              ))}
-              <div><Button size="sm" variant="ghost" onClick={() => setOptions([...options, ''])}>+ {t('dc.addOption')}</Button></div>
+      <PageHeader title={t('dc.new')} back={{ to: '/decisions', label: t('dc.title') }} />
+      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
+        <SheetGroup>
+          <Field label={t('dc.name')} required>{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('dc.namePh')} />}</Field>
+          <Field label={t('dc.question')}>{(id) => <TextArea id={id} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />}</Field>
+        </SheetGroup>
+        <SheetGroup title={t('dc.options')} footer={t('dc.newHelp')}>
+          {options.map((o, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input aria-label={`${t('dc.option')} ${i + 1}`} value={o} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`${t('dc.option')} ${i + 1}`} />
+              {options.length > 1 && (
+                <button type="button" aria-label={t('common.remove')} onClick={() => setOptions(options.filter((_, j) => j !== i))} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-bad hover:bg-bad/10"><Trash2 size={18} /></button>
+              )}
             </div>
-            <p className="text-xs text-ink-2">{t('dc.matrixHelp')} · {t('dc.predictionsHelp')}</p>
-            <ErrorText>{error}</ErrorText>
-            <div className="flex justify-end"><Button type="submit" variant="primary">{t('dc.saveDraft')}</Button></div>
-          </div>
-        </Card>
+          ))}
+          <button type="button" onClick={() => setOptions([...options, ''])} className="flex items-center gap-2 text-left text-[16px] text-accent-ink"><Plus size={18} /> {t('dc.addOption')}</button>
+        </SheetGroup>
+        <ErrorText>{error}</ErrorText>
+        <Button type="submit" variant="filled" size="lg">{t('dc.saveDraft')}</Button>
       </form>
     </>
   );

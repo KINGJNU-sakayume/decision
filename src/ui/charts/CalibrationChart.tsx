@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { CalibrationBin } from '../../domain/scoring';
 import { fmtPct } from '../../i18n/format';
+import { useT } from '../../i18n/i18n';
 import { AXIS, GRID, INK2, SERIES, Tooltip, useWidth, type TipState } from './common';
 
 /** Reliability diagram: mean forecast vs observed frequency per bin; diagonal = perfect calibration. */
 export function CalibrationChart({ bins, xLabel, yLabel }: { bins: CalibrationBin[]; xLabel: string; yLabel: string }) {
+  const t = useT();
   const [ref, width] = useWidth<HTMLDivElement>(360);
   const [tip, setTip] = useState<TipState | null>(null);
   const size = Math.min(width, 420);
@@ -18,7 +20,7 @@ export function CalibrationChart({ bins, xLabel, yLabel }: { bins: CalibrationBi
   const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
   return (
     <div ref={ref} className="relative w-full" onMouseLeave={() => setTip(null)}>
-      <svg width={size} height={H} role="img" aria-label="calibration curve">
+      <svg width={size} height={H} role="img" aria-label={t('pf.calibration')}>
         {ticks.map((p) => (
           <g key={p}>
             <line x1={m.l} x2={m.l + inner} y1={y(p)} y2={y(p)} stroke={p === 0 ? AXIS : GRID} />
@@ -28,7 +30,7 @@ export function CalibrationChart({ bins, xLabel, yLabel }: { bins: CalibrationBi
           </g>
         ))}
         <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} stroke={AXIS} strokeWidth={1} />
-        <text x={x(0.98)} y={y(0.98) + 14} textAnchor="end" fontSize={10} fill={INK2}>ideal</text>
+        <text x={x(0.98)} y={y(0.98) + 14} textAnchor="end" fontSize={10} fill={INK2}>{t('chart.ideal')}</text>
         <text x={m.l + inner / 2} y={H - 4} textAnchor="middle" fontSize={11} fill={INK2}>{xLabel}</text>
         <text transform={`translate(11 ${m.t + inner / 2}) rotate(-90)`} textAnchor="middle" fontSize={11} fill={INK2}>{yLabel}</text>
         {pts.length > 1 && (
@@ -54,8 +56,8 @@ export function CalibrationChart({ bins, xLabel, yLabel }: { bins: CalibrationBi
                     y: e.clientY - box.top,
                     content: (
                       <>
-                        <div className="text-sm font-semibold tnum">{fmtPct(b.observed)} <span className="font-normal text-ink-2">observed</span></div>
-                        <div className="tnum">{fmtPct(b.meanP)} forecast · n={b.n}</div>
+                        <div className="text-sm font-semibold tnum">{fmtPct(b.observed)} <span className="font-normal text-ink-2">{t('chart.observed')}</span></div>
+                        <div className="tnum">{fmtPct(b.meanP)} {t('chart.forecast')} · n={b.n}</div>
                         <div className="text-ink-2 tnum">{fmtPct(b.lo)}–{fmtPct(b.hi)}</div>
                       </>
                     ),

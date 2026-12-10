@@ -757,6 +757,10 @@
             "default": "me",
             "type": "string"
           },
+          "imageUrl": {
+            "default": "",
+            "type": "string"
+          },
           "lockHash": {
             "type": "string"
           },

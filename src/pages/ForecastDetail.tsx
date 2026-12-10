@@ -1,16 +1,21 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import * as A from '../domain/actions';
+import { useParams } from 'react-router';
+import { Ban, CircleCheck, Ellipsis, Flag, History, Image, Lock, MessageSquareText, NotebookPen, Pencil, Sparkles, TriangleAlert } from 'lucide-react';
 import { currentProbability, forecastStatus, initialProbability } from '../domain/forecast';
-import type { Outcome } from '../domain/schema';
+import { hasPostmortem } from '../domain/insights';
+import { probabilityAt } from '../domain/scoring';
 import { fmtDateTime, fmtPct } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
-import { store, useStore } from '../store/store';
+import { useStore } from '../store/store';
 import { ProbabilityTimeline } from '../ui/charts/ProbabilityTimeline';
-import { useAction, useDB, useToday } from '../ui/hooks';
-import { ReviewsPanel } from '../ui/Reviews';
-import { AuthorBadge, Badge, Button, Card, EmptyState, ErrorText, Field, Input, KV, Notice, PageHeader, ProbabilityInput, SampleBadge, Select, TextArea } from '../ui/ui';
-import { deadlineText, StatusBadge } from './Forecasts';
+import { CancelSheet, ClarificationsSheet, ClarifySheet, CoverSheet, HistorySheet, OriginalSheet, PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
+import { useDB, useSheets, useTitle, useToday } from '../ui/hooks';
+import { InsetList, ListRow, RowIcon } from '../ui/List';
+import { Menu } from '../ui/Menu';
+import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
+import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader, SampleBadge } from '../ui/ui';
+import { deadlineText, StatusBadge } from './common';
+
+type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'history' | 'original' | 'reviews' | 'llm' | 'postmortem';
 
 export function ForecastDetail() {
   const { id = '' } = useParams();
@@ -19,187 +24,128 @@ export function ForecastDetail() {
   const today = useToday();
   const issues = useStore((s) => s.integrity.get(id));
   const f = db.forecasts.find((x) => x.id === id);
-  const [run, error] = useAction();
-  const [p, setP] = useState<number | null>(null);
-  const [reason, setReason] = useState('');
-  const [outcome, setOutcome] = useState<Outcome>('yes');
-  const [evUrl, setEvUrl] = useState('');
-  const [evNote, setEvNote] = useState('');
-  const [clar, setClar] = useState('');
-  const [cancelReason, setCancelReason] = useState('');
-  const [showCancel, setShowCancel] = useState(false);
+  const sheets = useSheets<SheetKey>();
+  useTitle(f?.statement ?? '');
 
-  if (!f) return <EmptyState action={<Link to="/forecasts"><Button>{t('common.back')}</Button></Link>}>404</EmptyState>;
+  if (!f) return <EmptyState action={<LinkButton to="/forecasts">{t('common.back')}</LinkButton>}>{t('common.notFound')}</EmptyState>;
   const status = forecastStatus(f, today);
-  const open = status === 'open' || status === 'overdue';
-  const canRevise = status === 'open';
-  const prob = p ?? currentProbability(f);
+  const isOpen = status === 'open' || status === 'overdue';
+  const p = currentProbability(f);
+  const delta = Math.round(p * 100) - Math.round(initialProbability(f) * 100);
+  const reviews = db.reviews.filter((r) => r.targetId === f.id);
+  const reviewed = hasPostmortem(f.id, db.reviews);
+  const outcome = f.resolution?.outcome;
+  const finalP = probabilityAt(f, 'final');
 
   return (
     <>
       <PageHeader
-        title={<span className="break-words">{f.statement}</span>}
+        size="detail"
+        back={{ to: '/forecasts', label: t('fc.title') }}
+        compactTitle={f.statement}
+        title={f.statement}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge f={f} today={today} />
             <SampleBadge show={f.isSample} />
-            <span>{domainLabel(t, f.domain)}</span>·<span className="tnum">{t('fc.resolveBy')} {f.resolveBy}{open && ` (${deadlineText(t, f, today)})`}</span>
+            <span>{domainLabel(t, f.domain)}</span>
+            <span>·</span>
+            <span className="tnum">{f.resolveBy}{isOpen && ` (${deadlineText(t, f, today)})`}</span>
           </span>
         }
-        actions={<Link to="/forecasts"><Button variant="ghost">{t('common.back')}</Button></Link>}
+        actions={
+          <Menu
+            label={t('common.actions')}
+            trigger={<Ellipsis size={20} />}
+            items={[
+              { label: t('fc.clarifyAdd'), icon: <MessageSquareText size={18} />, onSelect: () => sheets.show('clarify'), hidden: !isOpen },
+              { label: t('fc.cover'), icon: <Image size={18} />, onSelect: () => sheets.show('cover') },
+              { label: t('llm.title'), icon: <Sparkles size={18} />, onSelect: () => sheets.show('llm') },
+              { label: t('fc.cancel'), icon: <Ban size={18} />, onSelect: () => sheets.show('cancel'), destructive: true, hidden: !isOpen },
+            ]}
+          />
+        }
       />
-      {issues && (
-        <div className="mb-4"><Notice tone="warn">⚠ {t('common.integrityWarning')}: {t('common.integrityHelp')} ({issues.map((i) => i.code).join(', ')})</Notice></div>
-      )}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card title={t('fc.timeline')} actions={<span className="tnum text-sm text-ink-2">{t('fc.initial')} {fmtPct(initialProbability(f))} → {t('fc.current')} <strong className="text-ink">{fmtPct(currentProbability(f))}</strong></span>}>
-            <ProbabilityTimeline forecast={f} today={today} outcomeLabel={f.resolution ? t(`fc.outcome.${f.resolution.outcome}`) : undefined} />
-          </Card>
+      {issues && <div className="mb-4"><Notice tone="warn" icon={<TriangleAlert size={14} />}>{t('common.integrityWarning')}: {t('common.integrityHelp')} ({issues.map((i) => i.code).join(', ')})</Notice></div>}
 
-          <Card title={`${t('fc.history')} · ${t('fc.revisionsN', { n: f.revisions.length - 1 })}`}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs text-ink-2">
-                  <tr>
-                    <th className="py-1 pr-3 font-medium">#</th>
-                    <th className="py-1 pr-3 font-medium">{t('common.date')}</th>
-                    <th className="py-1 pr-3 text-right font-medium">p</th>
-                    <th className="py-1 pr-3 font-medium">{t('fc.reason')}</th>
-                    <th className="py-1 font-medium">{t('fc.hash')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {f.revisions.map((r, i) => (
-                    <tr key={r.id} className="border-t border-line align-top">
-                      <td className="py-2 pr-3 text-ink-2">{i === 0 ? t('fc.initial') : i}</td>
-                      <td className="tnum py-2 pr-3 whitespace-nowrap">{fmtDateTime(r.at)}</td>
-                      <td className="tnum py-2 pr-3 text-right font-semibold">{fmtPct(r.probability)}</td>
-                      <td className="py-2 pr-3">{r.reason}</td>
-                      <td className="py-2 font-mono text-[11px] text-ink-2" title={r.hash}>{r.hash.slice(0, 8)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <section className="rounded-2xl bg-surface p-5 shadow-card" aria-label={t('fc.timeline')}>
+            <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+              <span className="tnum text-[52px] leading-none font-bold tracking-tight">{Math.round(p * 100)}<span className="text-[28px] text-ink-2">%</span></span>
+              <span className="mb-1.5 text-[15px] text-ink-2">{isOpen ? t('ov.chance') : t('fc.final')}</span>
+              {delta !== 0 && <span className={cx('tnum mb-1.5 text-[15px] font-semibold', delta > 0 ? 'text-good' : 'text-bad')}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta)}%p {t('fc.sinceStart')}</span>}
             </div>
-          </Card>
-
-          <Card title={`🔒 ${t('fc.lockedFields')}`}>
-            <dl>
-              <KV k={t('fc.criteria')}>{f.resolutionCriteria}</KV>
-              <KV k={t('fc.source')}>{f.resolutionSource}</KV>
-              <KV k={t('fc.rationale')}>{f.rationale}</KV>
-              <KV k={t('fc.counter')}>{f.counterArguments}</KV>
-              <KV k={t('common.createdAt')}><span className="tnum">{fmtDateTime(f.createdAt)}</span></KV>
-              <KV k="lockHash"><span className="font-mono text-[11px] break-all text-ink-2">{f.lockHash}</span></KV>
-            </dl>
-          </Card>
+            <div className="mt-4 -mx-1"><ProbabilityTimeline forecast={f} today={today} outcomeLabel={outcome ? t(`fc.outcomeShort.${outcome}`) : undefined} /></div>
+            {isOpen && (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Button variant="filled" size="lg" disabled={status !== 'open'} onClick={() => sheets.show('revise')}><Pencil size={18} /> {t('fc.revise')}</Button>
+                <Button variant={status === 'overdue' ? 'filled' : 'tinted'} size="lg" onClick={() => sheets.show('resolve')}><Flag size={18} /> {t('fc.resolve')}</Button>
+              </div>
+            )}
+            {status === 'overdue' && <p className="mt-2 text-center text-[13px] text-warn-ink">{t('fc.overdueHelp')}</p>}
+          </section>
 
           {f.resolution && (
-            <Card title={t('fc.resolution')}>
-              <dl>
-                <KV k={t('fc.outcome')}><StatusBadge f={f} today={today} /></KV>
-                <KV k={t('common.date')}><span className="tnum">{fmtDateTime(f.resolution.resolvedAt)}</span></KV>
-                <KV k={t('fc.evidenceUrl')}>
-                  {f.resolution.evidence.map((e, i) => (
-                    <div key={i}>{/^https?:\/\//.test(e.url) ? <a className="text-accent-ink underline break-all" href={e.url} target="_blank" rel="noreferrer noopener">{e.url}</a> : e.url} {e.note}</div>
-                  ))}
-                </KV>
-                <KV k={t('fc.evidenceNote')}>{f.resolution.note}</KV>
-              </dl>
-            </Card>
+            <section className={cx('rounded-2xl p-5', outcome === 'yes' ? 'bg-good/10' : outcome === 'no' ? 'bg-bad/10' : 'bg-fill')}>
+              <div className="flex items-center gap-3">
+                <span className={cx('rounded-full px-3 py-1 text-[15px] font-bold text-white', outcome === 'yes' ? 'bg-good-fill' : outcome === 'no' ? 'bg-bad-fill' : 'bg-ink-3')}>{t(`fc.outcomeShort.${outcome!}`)}</span>
+                <span className="tnum text-[13px] text-ink-2">{fmtDateTime(f.resolution.resolvedAt)}</span>
+              </div>
+              {(outcome === 'yes' || outcome === 'no') && <p className="mt-3 text-[15px]">{t('fc.resolvedSummary', { p: fmtPct(finalP) })}</p>}
+              {f.resolution.note && <p className="mt-2 text-[15px] whitespace-pre-wrap text-ink-2">{f.resolution.note}</p>}
+              {f.resolution.evidence.map((e, i) => (
+                <div key={i} className="mt-1 text-[14px]">{/^https?:\/\//.test(e.url) ? <a className="break-all text-accent-ink underline" href={e.url} target="_blank" rel="noreferrer noopener">{e.url}</a> : e.url} {e.note}</div>
+              ))}
+              {(outcome === 'yes' || outcome === 'no') && (
+                <div className="mt-4">
+                  {reviewed ? (
+                    <span className="inline-flex items-center gap-1.5 text-[15px] font-medium text-accent-ink"><CircleCheck size={18} /> {t('ov.reviewed')}</span>
+                  ) : (
+                    <Button variant="filled" onClick={() => sheets.show('postmortem')}><NotebookPen size={18} /> {t('pm.write')}</Button>
+                  )}
+                </div>
+              )}
+            </section>
           )}
           {f.cancelled && (
-            <Card title={t('fc.status.cancelled')}>
-              <p className="text-sm">{f.cancelled.reason}</p>
-              <p className="tnum mt-1 text-xs text-ink-2">{fmtDateTime(f.cancelled.at)}</p>
-            </Card>
+            <section className="rounded-2xl bg-fill p-5">
+              <div className="mb-1 font-semibold">{t('fc.status.cancelled')}</div>
+              <p className="text-[15px]">{f.cancelled.reason}</p>
+              <p className="tnum mt-1 text-[12px] text-ink-2">{fmtDateTime(f.cancelled.at)}</p>
+            </section>
           )}
-
-          <ReviewsPanel targetType="forecast" targetId={f.id} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          {canRevise && (
-            <Card title={t('fc.revise')}>
-              <form
-                className="flex flex-col gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (run(() => store.apply((d, ctx) => A.reviseForecast(d, f.id, { probability: prob, reason }, ctx)))) {
-                    setReason('');
-                    setP(null);
-                  }
-                }}
-              >
-                <Field label={t('fc.probability')}>{(id) => <ProbabilityInput id={id} value={prob} onChange={setP} />}</Field>
-                <Field label={t('fc.reason')} required>{(id) => <TextArea id={id} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
-                <Button type="submit" variant="primary">{t('fc.reviseBtn')}</Button>
-              </form>
-            </Card>
-          )}
-          {open && (
-            <Card title={t('fc.resolve')}>
-              <form
-                className="flex flex-col gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  run(() => store.apply((d, ctx) => A.resolveForecast(d, f.id, { outcome, evidence: evUrl ? [{ url: evUrl }] : [], note: evNote }, ctx)));
-                }}
-              >
-                <Field label={t('fc.outcome')}>
-                  {(id) => (
-                    <Select id={id} value={outcome} onChange={(e) => setOutcome(e.target.value as Outcome)}>
-                      {(['yes', 'no', 'annulled', 'ambiguous'] as const).map((o) => <option key={o} value={o}>{t(`fc.outcome.${o}`)}</option>)}
-                    </Select>
-                  )}
-                </Field>
-                <Field label={t('fc.evidenceUrl')}>{(id) => <Input id={id} type="url" inputMode="url" value={evUrl} onChange={(e) => setEvUrl(e.target.value)} placeholder="https://" />}</Field>
-                <Field label={t('fc.evidenceNote')}>{(id) => <TextArea id={id} rows={2} value={evNote} onChange={(e) => setEvNote(e.target.value)} />}</Field>
-                <Notice>{t('fc.resolveHelp')}</Notice>
-                <Button type="submit" variant="primary">{t('fc.resolveBtn')}</Button>
-              </form>
-            </Card>
-          )}
-          <ErrorText>{error}</ErrorText>
-
-          <Card title={t('fc.clarify')}>
-            <div className="flex flex-col gap-2">
-              {f.clarifications.length === 0 && <p className="text-sm text-ink-2">{t('common.none')}</p>}
-              {f.clarifications.map((c) => (
-                <div key={c.id} className="border-l-2 border-line-strong pl-3 text-sm">
-                  <div className="flex items-center gap-2 text-xs text-ink-2"><span className="tnum">{fmtDateTime(c.at)}</span><AuthorBadge author={c.author} /></div>
-                  <p className="whitespace-pre-wrap">{c.text}</p>
-                </div>
-              ))}
-              {open && (
-                <div className="mt-2 flex flex-col gap-2">
-                  <TextArea aria-label={t('fc.clarifyAdd')} rows={2} value={clar} onChange={(e) => setClar(e.target.value)} />
-                  <Button size="sm" disabled={!clar.trim()} onClick={() => { if (run(() => store.apply((d, ctx) => A.clarifyForecast(d, f.id, clar, ctx)))) setClar(''); }}>{t('fc.clarifyAdd')}</Button>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {open && (
-            <Card title={t('fc.cancel')}>
-              {!showCancel ? (
-                <Button variant="danger" size="sm" onClick={() => setShowCancel(true)}>{t('fc.cancel')}</Button>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs text-ink-2">{t('fc.cancelHelp')}</p>
-                  <TextArea aria-label={t('fc.cancelReason')} placeholder={t('fc.cancelReason')} rows={2} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
-                  <div className="flex gap-2">
-                    <Button variant="danger" size="sm" onClick={() => run(() => store.apply((d, ctx) => A.cancelForecast(d, f.id, cancelReason, ctx)))}>{t('fc.cancel')}</Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowCancel(false)}>{t('common.close')}</Button>
-                  </div>
-                </div>
-              )}
-            </Card>
-          )}
-          <div className="flex flex-wrap gap-1">{f.tags.map((tg) => <Badge key={tg}>#{tg}</Badge>)}</div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <InsetList>
+            <ListRow onClick={() => sheets.show('history')} chevron icon={<RowIcon color="#007aff"><History size={17} /></RowIcon>} label={t('fc.history')} value={t('fc.revisionsN', { n: f.revisions.length - 1 })} />
+            <ListRow onClick={() => sheets.show('original')} chevron icon={<RowIcon color="#8e8e93"><Lock size={16} /></RowIcon>} label={t('fc.originalRow')} />
+            <ListRow onClick={() => sheets.show('clarifications')} chevron icon={<RowIcon color="#ff9500"><MessageSquareText size={16} /></RowIcon>} label={t('fc.clarify')} value={String(f.clarifications.length)} />
+            <ListRow
+              onClick={() => sheets.show('reviews')}
+              chevron
+              icon={<RowIcon color="#af52de"><NotebookPen size={16} /></RowIcon>}
+              label={t('rv.title')}
+              accessory={reviews.some((r) => r.author.kind === 'llm') ? <Badge tone="llm"><Sparkles size={10} /> LLM</Badge> : undefined}
+              value={String(reviews.length)}
+            />
+          </InsetList>
+          {f.tags.length > 0 && <div className="flex flex-wrap gap-1.5 px-1">{f.tags.map((tg) => <Badge key={tg}>#{tg}</Badge>)}</div>}
         </div>
       </div>
+
+      <ReviseSheet f={f} open={sheets.is('revise')} onClose={sheets.close} />
+      <ResolveSheet f={f} open={sheets.is('resolve')} onClose={sheets.close} />
+      <ClarifySheet f={f} open={sheets.is('clarify')} onClose={sheets.close} />
+      <ClarificationsSheet f={f} open={sheets.is('clarifications')} onClose={sheets.close} onAdd={isOpen ? () => sheets.show('clarify') : undefined} />
+      <CancelSheet f={f} open={sheets.is('cancel')} onClose={sheets.close} />
+      <CoverSheet f={f} open={sheets.is('cover')} onClose={sheets.close} />
+      <HistorySheet f={f} open={sheets.is('history')} onClose={sheets.close} />
+      <OriginalSheet f={f} open={sheets.is('original')} onClose={sheets.close} />
+      <PostmortemSheet f={f} open={sheets.is('postmortem')} onClose={sheets.close} />
+      <ReviewsSheet open={sheets.is('reviews')} onClose={sheets.close} targetType="forecast" targetId={f.id} />
+      <LlmReviewSheet open={sheets.is('llm')} onClose={sheets.close} targetType="forecast" targetId={f.id} />
     </>
   );
 }

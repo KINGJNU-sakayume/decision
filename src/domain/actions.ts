@@ -63,8 +63,8 @@ export const cancelForecast = (db: DecisionDB, id: string, reason: string, ctx: 
   update(db, 'forecasts', id, (f) => F.cancelForecast(f, reason, ctx), ctx, 'forecast.cancelled', reason);
 export const clarifyForecast = (db: DecisionDB, id: string, text: string, ctx: Ctx) =>
   update(db, 'forecasts', id, (f) => F.addClarification(f, text, ctx), ctx, 'forecast.clarified', text);
-export const updateForecastMeta = (db: DecisionDB, id: string, input: { domain?: string; tags?: string[] }, ctx: Ctx) =>
-  update(db, 'forecasts', id, (f) => F.updateForecastMeta(f, input, ctx), ctx, 'forecast.meta', JSON.stringify(input));
+export const updateForecastMeta = (db: DecisionDB, id: string, input: F.ForecastMetaInput, ctx: Ctx) =>
+  update(db, 'forecasts', id, (f) => F.updateForecastMeta(f, input, ctx), ctx, 'forecast.meta', Object.keys(input).join(', '));
 
 // ── Decisions
 export function createDecision(db: DecisionDB, input: D.NewDecisionInput, ctx: Ctx): [DecisionDB, Decision] {

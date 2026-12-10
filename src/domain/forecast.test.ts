@@ -98,3 +98,21 @@ describe('forecast lifecycle', () => {
     expect(forecastStatus(cancelForecast(f, 'x', ctx), '2026-06-01')).toBe('cancelled');
   });
 });
+
+describe('cover image URL', () => {
+  it('accepts http(s) URLs, rejects others, and never touches locked hashes', () => {
+    const ctx = testCtx();
+    expect(code(() => createForecast({ ...base, imageUrl: 'javascript:alert(1)' }, ctx))).toBe('invalid_url');
+    expect(code(() => createForecast({ ...base, imageUrl: 'not a url' }, ctx))).toBe('invalid_url');
+    const f = createForecast({ ...base, imageUrl: '  https://example.com/a.jpg ' }, ctx);
+    expect(f.imageUrl).toBe('https://example.com/a.jpg');
+    const g = updateForecastMeta(f, { imageUrl: '' }, ctx);
+    expect(g.imageUrl).toBe('');
+    expect(g.lockHash).toBe(f.lockHash);
+    expect(verifyForecast(g)).toEqual([]);
+    const r = resolveForecast(f, { outcome: 'yes', note: 'ok' }, ctx);
+    const h = updateForecastMeta(r, { imageUrl: 'http://example.com/b.png' }, ctx);
+    expect(verifyForecast(h)).toEqual([]);
+    expect(code(() => updateForecastMeta(f, { imageUrl: 'ftp://x/y' }, ctx))).toBe('invalid_url');
+  });
+});

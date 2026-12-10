@@ -12,63 +12,126 @@ async function fresh(page: Page) {
   await expect(page.getByRole('heading', { name: 'Decision에 오신 것을 환영합니다' })).toBeVisible();
 }
 
-test('forecast lifecycle: create → revise → resolve → scored, survives reload', async ({ page }) => {
+test('forecast lifecycle in sheets: create → revise → resolve → insights miss card → post-mortem', async ({ page }) => {
   await fresh(page);
   await page.goto('./#/forecasts/new');
   await page.getByLabel(/예측 명제/).fill('E2E: 이번 달 안에 책 2권을 읽는다');
   await page.getByRole('spinbutton').fill('80');
   await page.getByLabel(/객관적 판정 기준/).fill('독서 기록 앱 완독 2권 이상');
   await page.getByRole('button', { name: '예측 저장' }).click();
-  await expect(page.getByRole('heading', { name: 'E2E: 이번 달 안에 책 2권을 읽는다' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E2E: 이번 달 안에 책 2권을 읽는다', level: 1 })).toBeVisible();
+  // the detail page is a summary; inputs only appear in a sheet
+  await expect(page.getByLabel(/수정 사유/)).toHaveCount(0);
 
-  const revise = page.locator('form', { has: page.getByRole('button', { name: '수정 기록' }) });
+  await page.getByRole('button', { name: '확률 수정', exact: true }).click();
+  const revise = page.getByRole('dialog');
   await revise.getByRole('spinbutton').fill('60');
   await revise.getByLabel(/수정 사유/).fill('시험 기간');
   await revise.getByRole('button', { name: '수정 기록' }).click();
-  await expect(page.getByRole('cell', { name: '시험 기간' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('cell', { name: '시험 기간' })).toBeVisible();
+  await page.getByRole('button', { name: /수정 이력/ }).click();
+  await expect(page.getByRole('dialog').getByText('시험 기간')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByLabel('결과', { exact: true }).selectOption('no');
-  await page.getByLabel(/판정 메모/).fill('1권만 읽음');
-  await page.getByRole('button', { name: '판정 기록' }).click();
-  await expect(page.getByText('미발생 (No)').first()).toBeVisible();
+  await page.getByRole('button', { name: '결과 판정', exact: true }).click();
+  const resolve = page.getByRole('dialog');
+  await resolve.getByRole('radio', { name: 'No', exact: true }).click();
+  await resolve.getByLabel(/판정 메모/).fill('1권만 읽음');
+  await resolve.getByRole('button', { name: '판정 기록' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '확률 수정', exact: true })).toHaveCount(0);
 
-  await page.goto('./#/performance');
-  // final p = 0.6, outcome no → (0.6)^2 = 0.36
-  await expect(page.getByText('0.360').first()).toBeVisible();
+  await page.goto('./#/insights');
+  // final p = 0.6, outcome no → Brier 0.36 → skill 1 − 0.36/0.25 = −44%
+  await expect(page.getByText('동전 던지기보다 44% 아쉬운 판단')).toBeVisible();
+  await page.getByRole('button', { name: /무엇을 간과했나\?/ }).click();
+  const pm = page.getByRole('dialog');
+  await pm.getByLabel('무엇을 간과했나요?').fill('시험 일정');
+  await pm.getByRole('button', { name: '저장' }).click();
+  await expect(page.getByText('1개 중 1개를 되짚었어요')).toBeVisible();
 });
 
-test('decision: draft → add expectation → commit → check-in compares expected vs actual', async ({ page }) => {
+test('cover image shows on the overview card and never on the detail page', async ({ page, baseURL }) => {
+  await fresh(page);
+  await page.goto('./#/forecasts/new');
+  await page.getByLabel(/예측 명제/).fill('E2E 커버 예측');
+  await page.getByLabel(/객관적 판정 기준/).fill('기준');
+  await page.getByText('선택 항목 더 보기').click();
+  const url = new URL('icon-192.png', baseURL).href;
+  await page.getByLabel('커버 이미지 URL').fill(url);
+  await page.getByRole('button', { name: '예측 저장' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E 커버 예측', level: 1 })).toBeVisible();
+  await expect(page.locator('img')).toHaveCount(0);
+  await expect(page.getByTestId('cover')).toHaveCount(0);
+
+  await page.goto('./#/');
+  await expect(page.locator(`img[src="${url}"]`).first()).toBeVisible();
+});
+
+test('overview + button fans out three ways to add', async ({ page }) => {
+  await fresh(page);
+  await page.getByRole('button', { name: '빠른 등록' }).click();
+  const items = page.getByRole('menu').getByRole('menuitem');
+  await expect(items).toHaveCount(3);
+  await items.nth(1).click();
+  await expect(page).toHaveURL(/#\/decisions\/new/);
+});
+
+test('decision in sheets: draft → expectation → commit → check-in compares expected vs actual', async ({ page }) => {
   await fresh(page);
   await page.goto('./#/decisions/new');
   await page.getByLabel(/결정 제목/).fill('E2E 통학 방법');
   await page.getByLabel('대안 1').fill('버스');
   await page.getByLabel('대안 2').fill('자전거');
   await page.getByRole('button', { name: '초안 저장' }).click();
-  await expect(page.getByRole('heading', { name: 'E2E 통학 방법' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E2E 통학 방법', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: '+ 예상 지표 추가' }).click();
-  await page.getByLabel('지표 1').fill('편도 통학시간');
-  await page.getByLabel('예상 1').fill('40');
-  await page.getByLabel('단위').fill('분');
-  await page.getByLabel(/선택할 대안/).selectOption({ label: '버스' });
-  await page.getByRole('button', { name: '결정 확정' }).click();
-  await expect(page.getByText('결정됨 · 추적 중')).toBeVisible();
+  await page.getByRole('button', { name: /결정 전 예상 결과/ }).click();
+  const preds = page.getByRole('dialog');
+  await preds.getByRole('button', { name: /예상 지표 추가/ }).click();
+  await preds.getByLabel('지표 1').fill('편도 통학시간');
+  await preds.getByLabel('예상 1').fill('40');
+  await preds.getByLabel('단위 1').fill('분');
+  await preds.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await page.getByLabel(/편도 통학시간/).fill('50');
-  await page.getByRole('button', { name: '체크인 저장' }).click();
-  await expect(page.getByRole('cell', { name: '+10' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '25%' })).toBeVisible();
+  await page.getByRole('button', { name: /결정 확정/ }).click();
+  const decide = page.getByRole('dialog');
+  await decide.getByRole('radio', { name: /버스/ }).click();
+  await decide.getByRole('button', { name: '확정', exact: true }).click();
+  await expect(page.getByText('결정됨 · 추적 중').first()).toBeVisible();
+
+  await page.getByRole('button', { name: /체크인/ }).first().click();
+  const ci = page.getByRole('dialog');
+  await ci.getByLabel(/편도 통학시간/).fill('50');
+  await ci.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('listitem').filter({ hasText: '편도 통학시간' })).toContainText(/▲\s*10\s*\(25%\)/);
+});
+
+test('two tabs: a stale tab does not overwrite the other tab', async ({ context, page }) => {
+  await fresh(page);
+  const other = await context.newPage();
+  await other.goto('./#/forecasts');
+  await page.goto('./#/forecasts/new');
+  await page.getByLabel(/예측 명제/).fill('탭 A 예측');
+  await page.getByLabel(/객관적 판정 기준/).fill('기준');
+  await page.getByRole('button', { name: '예측 저장' }).click();
+  await expect(page.getByRole('heading', { name: '탭 A 예측', level: 1 })).toBeVisible();
+  // the other tab picks the change up by itself
+  await expect(other.getByRole('link', { name: /탭 A 예측/ })).toBeVisible();
+  await other.close();
 });
 
 test('JSON export → reset → import restores data; demo data cannot enter real workspace', async ({ page }) => {
   await fresh(page);
   await page.goto('./#/retro/new');
   await page.getByLabel(/결정 제목/).fill('E2E 과거 결정');
-  await page.getByLabel('대안 1').fill('A');
-  await page.getByLabel('대안 2').fill('B');
+  await page.getByRole('textbox', { name: '대안 1' }).fill('A');
+  await page.getByRole('textbox', { name: '대안 2' }).fill('B');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'E2E 과거 결정' })).toBeVisible();
 
@@ -80,7 +143,7 @@ test('JSON export → reset → import restores data; demo data cannot enter rea
   await page.getByLabel(/모든 기록을 삭제하려면/).fill('삭제');
   await page.getByRole('button', { name: '이 워크스페이스 초기화' }).click();
   await page.goto('./#/retro');
-  await expect(page.getByText('아직 기록이 없습니다.')).toBeVisible();
+  await expect(page.getByText(/아직 회고가 없습니다/)).toBeVisible();
 
   await page.goto('./#/settings');
   await page.getByLabel('또는 JSON 붙여넣기').fill(json);

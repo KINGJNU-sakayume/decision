@@ -1,17 +1,25 @@
-import { HashRouter, Route, Routes } from 'react-router';
+import { lazy } from 'react';
+import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { Layout } from './ui/Layout';
 import { Overview } from './pages/Overview';
-import { ForecastList, ForecastNew } from './pages/Forecasts';
-import { ForecastDetail } from './pages/ForecastDetail';
-import { DecisionList, DecisionNew } from './pages/Decisions';
-import { DecisionDetail } from './pages/DecisionDetail';
-import { RetroList, RetroNew } from './pages/Retrospectives';
-import { RetroDetail } from './pages/RetroDetail';
-import { Performance } from './pages/Performance';
-import { Settings } from './pages/Settings';
 import { useStore, store } from './store/store';
 import { useT } from './i18n/i18n';
 import { Button, Card, download } from './ui/ui';
+
+// Route-level code splitting: Overview ships in the entry chunk, the rest loads on demand.
+const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+const ForecastList = named(() => import('./pages/Forecasts'), 'ForecastList');
+const ForecastNew = named(() => import('./pages/Forecasts'), 'ForecastNew');
+const ForecastDetail = named(() => import('./pages/ForecastDetail'), 'ForecastDetail');
+const DecisionList = named(() => import('./pages/Decisions'), 'DecisionList');
+const DecisionNew = named(() => import('./pages/Decisions'), 'DecisionNew');
+const DecisionDetail = named(() => import('./pages/DecisionDetail'), 'DecisionDetail');
+const RetroList = named(() => import('./pages/Retrospectives'), 'RetroList');
+const RetroNew = named(() => import('./pages/Retrospectives'), 'RetroNew');
+const RetroDetail = named(() => import('./pages/RetroDetail'), 'RetroDetail');
+const Insights = named(() => import('./pages/Insights'), 'Insights');
+const Settings = named(() => import('./pages/Settings'), 'Settings');
 
 function LoadGate({ children }: { children: React.ReactNode }) {
   const t = useT();
@@ -22,11 +30,11 @@ function LoadGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="mx-auto max-w-xl p-6">
         <Card title={t('load.error')}>
-          <pre className="mb-3 overflow-auto rounded bg-surface-2 p-3 text-xs whitespace-pre-wrap">{err}</pre>
-          <p className="mb-3 text-sm text-ink-2">{t('load.errorHelp')}</p>
+          <pre className="mb-3 overflow-auto rounded-[10px] bg-fill p-3 text-xs whitespace-pre-wrap">{err}</pre>
+          <p className="mb-3 text-[14px] text-ink-2">{t('load.errorHelp')}</p>
           <div className="flex flex-wrap gap-2">
             <Button onClick={async () => download('decision-raw.json', JSON.stringify(await store.rawDocument(), null, 2), 'application/json')}>{t('load.downloadRaw')}</Button>
-            <Button variant="danger" onClick={() => { if (confirm(t('st.reset') + '?')) void store.resetWorkspace(); }}>{t('st.reset')}</Button>
+            <Button variant="destructive" onClick={() => { if (confirm(t('st.reset') + '?')) void store.resetWorkspace(); }}>{t('st.reset')}</Button>
           </div>
         </Card>
       </div>
@@ -50,7 +58,8 @@ export default function App() {
             <Route path="retro" element={<RetroList />} />
             <Route path="retro/new" element={<RetroNew />} />
             <Route path="retro/:id" element={<RetroDetail />} />
-            <Route path="performance" element={<Performance />} />
+            <Route path="insights" element={<Insights />} />
+            <Route path="performance" element={<Navigate to="/insights" replace />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Overview />} />
           </Route>
