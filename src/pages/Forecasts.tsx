@@ -92,9 +92,9 @@ export function ForecastNew() {
   };
   const financial = form.domain === 'stocks' || form.domain === 'real_estate' || form.domain === 'economy';
   return (
-    <>
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={t('fc.new')} back={{ to: '/forecasts', label: t('fc.title') }} />
-      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
+      <form onSubmit={submit} className="flex flex-col gap-6">
         <SheetGroup footer={t('fc.statementHelp')}>
           <Field label={t('fc.statement')} required>
             {(id) => <TextArea id={id} rows={2} value={form.statement} onChange={(e) => set('statement', e.target.value)} placeholder={t('fc.statementPh')} />}
@@ -134,6 +134,6 @@ export function ForecastNew() {
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="filled" size="lg">{t('fc.create')}</Button>
       </form>
-    </>
+    </div>
   );
 }

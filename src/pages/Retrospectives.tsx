@@ -107,9 +107,9 @@ export function RetroNew() {
     if (ok) nav(`/retro/${id}`, { replace: true });
   };
   return (
-    <>
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={t('rt.new')} back={{ to: '/retro', label: t('rt.title') }} />
-      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
+      <form onSubmit={submit} className="flex flex-col gap-6">
         <SheetGroup>
           <Field label={t('rt.name')} required>{(id) => <Input id={id} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder={t('rt.namePh')} />}</Field>
           <Field label={t('rt.decidedOn')}>{(id) => <Input id={id} type="date" value={f.decidedOn ?? ''} onChange={(e) => set('decidedOn', e.target.value)} />}</Field>
@@ -130,6 +130,6 @@ export function RetroNew() {
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="filled" size="lg">{t('common.save')}</Button>
       </form>
-    </>
+    </div>
   );
 }

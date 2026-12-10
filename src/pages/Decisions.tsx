@@ -101,9 +101,9 @@ export function DecisionNew() {
     if (ok) nav(`/decisions/${id}`, { replace: true });
   };
   return (
-    <>
+    <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={t('dc.new')} back={{ to: '/decisions', label: t('dc.title') }} />
-      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-6">
+      <form onSubmit={submit} className="flex flex-col gap-6">
         <SheetGroup>
           <Field label={t('dc.name')} required>{(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('dc.namePh')} />}</Field>
           <Field label={t('dc.question')}>{(id) => <TextArea id={id} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />}</Field>
@@ -122,6 +122,6 @@ export function DecisionNew() {
         <ErrorText>{error}</ErrorText>
         <Button type="submit" variant="filled" size="lg">{t('dc.saveDraft')}</Button>
       </form>
-    </>
+    </div>
   );
 }
