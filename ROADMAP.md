@@ -36,6 +36,8 @@
 
 ### 기기 간 동기화 (후보 비교 후 결정)
 
+> **결정 (2026-12)**: 아래 두 후보 대신 Life Hub P6 동기화(`/decision/v1/sync`, If-Match 버전 잠금 + 기존 `planImport` 병합)로 구현했다. 아래 표는 비교 기록으로 남긴다. 클라이언트 측 암호화는 아직 없다.
+
 | | Cloudflare Worker + KV/R2 | 비공개 GitHub 저장소 (Contents API) |
 |---|---|---|
 | 인증 | Worker에 개인 토큰(비밀번호) 하나 | GitHub fine-grained PAT (repo 1개, contents 권한) |
@@ -65,7 +67,7 @@
 
 ## 3단계: 연동과 분석
 
-- **Life Hub 연동**: `decision.schema.json`을 계약으로 삼는다. 동기화 백엔드 위에 읽기 전용 API(`GET /decisions`, `/forecasts`, `/performance`)와 Life Hub의 제안(proposal) 흐름을 추가해, 결정 회고나 교훈을 Life Hub 기록으로 제안한다.
+- [x] **Life Hub 연동** (2026-12): Claude 커넥터의 `propose_forecast`·`propose_forecast_revision` 제안을 받아 앱이나 Claude 카드에서 승인해 기록한다(카드 승인분은 조건이 맞으면 자동 기록). 기기 간 동기화(P6)와 Life Board 타일(P7: 판정 기한·판정할 차례·판단력·최근 판정)을 올린다. 판정·회고·교훈 제안과 결정 체크인 제안은 다음 후보다.
 - **자동 수집(선택)**: 뉴스와 전문가 전망 수집기. 판정 데이터 출처 URL을 정기적으로 확인하고 판정 후보를 제안하되, 판정은 항상 사용자가 확정한다.
 - **LLM API 어댑터(선택)**: `LLMProvider` 인터페이스(`review(package) → StructuredReview`)와 제공업체별 어댑터. 키는 사용자 브라우저나 사용자 백엔드에만 둔다. 수동 워크플로는 계속 기본값이다.
 - **판단 오류 패턴 분석**: 태그, 분야, 기간별 과신, 반복되는 누락 변수(리뷰의 `missingVariables` 집계), 결정 예상의 체계적 편향(통학시간을 늘 낙관하는지 등)

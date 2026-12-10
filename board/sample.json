@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "app": "decision",
+  "generated_at": "2026-06-01T09:00:00.000Z",
+  "tiles": [
+    {
+      "id": "due",
+      "name": "Decision · 판정 기한",
+      "tone": "type",
+      "form": "list",
+      "sizes": [
+        "2x1",
+        "2x2",
+        "4x2"
+      ],
+      "size": "2x2",
+      "href": "https://kingjnu-sakayume.github.io/decision/#/forecasts",
+      "data": {
+        "label": "Decision · 다가오는 판정",
+        "rows": [
+          {
+            "title": "가상 회사 B의 분기 매출이 전년보다 늘어난다",
+            "value": "55%",
+            "time": "7/31"
+          },
+          {
+            "title": "가상 동아리 C의 회원이 50명을 넘는다",
+            "value": "30%",
+            "time": "9/30"
+          },
+          {
+            "title": "가상 도시 A의 새 다리가 연말까지 개통한다",
+            "value": "72%",
+            "time": "12/31",
+            "trend": "up"
+          }
+        ],
+        "foot": "진행 중 3건"
+      }
+    },
+    {
+      "id": "todo",
+      "name": "Decision · 판정할 차례",
+      "tone": "type",
+      "form": "num",
+      "sizes": [
+        "1x1",
+        "2x1"
+      ],
+      "href": "https://kingjnu-sakayume.github.io/decision/#/",
+      "data": {
+        "label": "Decision · 판정할 차례",
+        "value": "0",
+        "unit": "건",
+        "caption": "기한 지난 예측 없음",
+        "foot": [
+          {
+            "k": "회고",
+            "v": "0건"
+          }
+        ]
+      }
+    },
+    {
+      "id": "skill",
+      "name": "Decision · 판단력",
+      "tone": "type",
+      "form": "num",
+      "sizes": [
+        "1x1",
+        "2x1",
+        "2x2"
+      ],
+      "href": "https://kingjnu-sakayume.github.io/decision/#/insights",
+      "data": {
+        "label": "Decision · 동전 대비 판단력",
+        "value": "+21",
+        "unit": "%",
+        "caption": "동전 던지기보다 나아요",
+        "foot": [
+          {
+            "k": "Brier",
+            "v": "0.198"
+          },
+          {
+            "k": "적중",
+            "v": "67%"
+          },
+          {
+            "k": "판정",
+            "v": "3건"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recent",
+      "name": "Decision · 최근 판정",
+      "tone": "type",
+      "form": "list",
+      "sizes": [
+        "2x2",
+        "4x2"
+      ],
+      "default": false,
+      "href": "https://kingjnu-sakayume.github.io/decision/#/forecasts",
+      "data": {
+        "label": "Decision · 최근 판정",
+        "rows": [
+          {
+            "title": "가상 리그 E에서 팀 F가 우승한다",
+            "value": "25% → 아니오",
+            "time": "5/20",
+            "trend": "up"
+          },
+          {
+            "title": "가상 마을 D에 첫 눈이 11월에 내린다",
+            "value": "70% → 아니오",
+            "time": "5/2",
+            "trend": "down"
+          },
+          {
+            "title": "가상 시험 G의 합격률이 40%를 넘는다",
+            "value": "80% → 예",
+            "time": "4/2",
+            "trend": "up"
+          }
+        ]
+      }
+    }
+  ]
+}

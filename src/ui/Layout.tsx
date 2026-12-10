@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router';
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, House, Lightbulb, Scale, Search as SearchIcon, Settings as Gear, Target, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { History, House, Inbox, Lightbulb, Scale, Search as SearchIcon, Settings as Gear, Target, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { FORECAST_DOMAINS } from '../domain/constants';
 import { domainLabel, useMenuLabel, useT } from '../i18n/i18n';
 import { QuickAddMenu } from '../pages/common';
@@ -10,6 +10,39 @@ import type { MessageKey } from '../i18n/messages';
 import { store, useStore } from '../store/store';
 import { Toaster } from './Toast';
 import { cx } from './ui';
+import { setHubView, useHub } from '../lifehub/bus';
+
+const LifeHubSheet = lazy(() => import('./LifeHub').then((m) => ({ default: m.LifeHubSheet })));
+
+/** Shown only while Life Hub has proposals to decide; opens the proposals sheet. */
+function LifeHubBadge() {
+  const t = useT();
+  const n = useHub((v) => v.items.length);
+  const ws = useStore((s) => s.workspace);
+  if (!n || ws !== 'real') return null;
+  return (
+    <button
+      type="button"
+      onClick={() => setHubView({ sheetOpen: true })}
+      aria-label={t('lh.badge', { n })}
+      data-testid="lh-badge"
+      className="relative flex h-9 items-center gap-1.5 rounded-full bg-accent-wash px-3 text-[14px] font-semibold text-accent-ink hover:brightness-95"
+    >
+      <Inbox size={17} aria-hidden />
+      <span className="tnum">{n}</span>
+    </button>
+  );
+}
+
+function LifeHubLayer() {
+  const open = useHub((v) => v.sheetOpen);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <LifeHubSheet />
+    </Suspense>
+  );
+}
 
 export const NAV: { to: string; key: MessageKey; icon: LucideIcon; color: string; mobile: boolean }[] = [
   { to: '/', key: 'nav.overview', icon: House, color: '#007aff', mobile: true },
@@ -121,6 +154,7 @@ export function Layout({ children }: { children?: ReactNode }) {
             <button type="button" onClick={() => setSearching((v) => !v)} aria-label={t('search.label')} aria-expanded={searching} className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-fill lg:hidden">
               <SearchIcon size={20} />
             </button>
+            <LifeHubBadge />
             <QuickAddMenu />
             <NavLink to="/settings" aria-label={t('nav.settings')} className={({ isActive: on }) => cx('flex h-9 w-9 items-center justify-center rounded-full', on ? 'bg-ink text-surface' : 'bg-fill text-ink hover:bg-fill-strong')}>
               <Gear size={19} />
@@ -151,6 +185,7 @@ export function Layout({ children }: { children?: ReactNode }) {
           );
         })}
       </nav>
+      <LifeHubLayer />
       <Toaster />
     </div>
   );
