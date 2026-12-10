@@ -11,7 +11,7 @@
  * the same record, which the device sync merges into one, and receipts can always be rebuilt from the data.
  */
 import type { DecisionDB, Forecast } from '../domain/schema';
-import { FORECAST_DOMAINS } from '../domain/constants';
+import { FORECAST_DOMAINS, normDomain } from '../domain/constants';
 import { forecastStatus } from '../domain/forecast';
 import { createForecast, reviseForecast } from '../domain/actions';
 import { localDate, type Ctx } from '../domain/util';
@@ -71,14 +71,14 @@ export function parseProposal(item: unknown): Proposal | null {
   if (c.candidate_type === 'forecast') {
     if (!only(p, ['statement', 'resolve_by', 'resolution_criteria', 'probability', 'domain', 'resolution_source', 'rationale', 'counter_arguments', 'tags', 'note']) ||
       !text(p.statement, 300) || !date(p.resolve_by) || !text(p.resolution_criteria, 500) || !percent(p.probability) ||
-      !(FORECAST_DOMAINS as readonly unknown[]).includes(p.domain) || !optText(p.resolution_source, 300) || !optText(p.rationale, 1000) ||
+      typeof p.domain !== 'string' || !(FORECAST_DOMAINS as readonly unknown[]).includes(normDomain(p.domain)) || !optText(p.resolution_source, 300) || !optText(p.rationale, 1000) ||
       !optText(p.counter_arguments, 1000) || !optText(p.note, 300)) return null;
     const tags = p.tags;
     if (tags !== undefined && (!Array.isArray(tags) || tags.length > 5 || !tags.every((t) => text(t, 30)))) return null;
     return {
       ...base, type: 'forecast', note: p.note ? opt(p.note) : null,
       statement: opt(p.statement), resolveBy: p.resolve_by, resolutionCriteria: opt(p.resolution_criteria), probability: toProb(p.probability),
-      domain: p.domain as string, resolutionSource: opt(p.resolution_source), rationale: opt(p.rationale), counterArguments: opt(p.counter_arguments),
+      domain: normDomain(p.domain), resolutionSource: opt(p.resolution_source), rationale: opt(p.rationale), counterArguments: opt(p.counter_arguments),
       tags: [...new Set(((tags ?? []) as string[]).map((t) => t.trim()))],
     };
   }

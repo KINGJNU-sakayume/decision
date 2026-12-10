@@ -209,10 +209,10 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
 
   // domain chips filter through the URL
   const chips = page.getByRole('group', { name: '분야' });
-  await chips.getByRole('button', { name: /기후/ }).click();
-  await expect(page).toHaveURL(/d=climate/);
+  await chips.getByRole('button', { name: /기타/ }).click();
+  await expect(page).toHaveURL(/d=other/);
   await page.getByRole('navigation', { name: 'main' }).getByRole('link', { name: 'Forecasts' }).click();
-  await chips.getByRole('button', { name: /기후/ }).click();
+  await chips.getByRole('button', { name: /기타/ }).click();
   await expect(page.getByRole('link', { name: /첫눈/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /토익/ })).toHaveCount(0);
   // demo records read like real ones: no per-card "가상" badge, no [예시] prefix; the banner still marks the workspace

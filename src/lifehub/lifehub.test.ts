@@ -63,10 +63,15 @@ describe('parseProposal', () => {
     expect(must(parseProposal(revisionItem('다리')))).toMatchObject({ type: 'forecast_revision', probability: 0.4, status: 'approved' });
   });
 
+  it('accepts sports and maps the removed climate domain to other', () => {
+    expect(must(parseProposal(forecastItem({ domain: 'sports' })))).toMatchObject({ type: 'forecast', domain: 'sports' });
+    expect(must(parseProposal(forecastItem({ domain: 'climate' })))).toMatchObject({ type: 'forecast', domain: 'other' });
+  });
+
   it('refuses anything outside the contract', () => {
     expect(parseProposal(forecastItem({ probability: 101 }))).toBeNull();
     expect(parseProposal(forecastItem({ probability: 33.33 }))).toBeNull();
-    expect(parseProposal(forecastItem({ domain: 'sports' }))).toBeNull();
+    expect(parseProposal(forecastItem({ domain: 'astrology' }))).toBeNull();
     expect(parseProposal(forecastItem({ extra: 1 }))).toBeNull();
     expect(parseProposal(forecastItem({ resolve_by: '2026-02-30' }))).toBeNull();
     expect(parseProposal({ ...forecastItem(), key: 'claude:other-key-01' })).toBeNull();

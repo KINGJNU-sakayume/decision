@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SCHEMA_VERSION } from './constants';
+import { SCHEMA_VERSION, normDomain } from './constants';
 
 export { SCHEMA_VERSION, USER, FORECAST_DOMAINS, emptyDB } from './constants';
 
@@ -68,7 +68,8 @@ export const Clarification = z.object({ id: Id, at: DateTimeStr, text: Text, aut
 export const Forecast = z.object({
   ...Base,
   statement: Text.min(1),
-  domain: z.string().min(1),
+  /** Removed domains (e.g. climate) are mapped to their replacement whenever data is read. */
+  domain: z.string().min(1).transform(normDomain),
   resolveBy: DateStr,
   resolutionCriteria: Text.min(1),
   resolutionSource: Text.default(''),

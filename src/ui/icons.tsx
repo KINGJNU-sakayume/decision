@@ -1,12 +1,12 @@
-import { Building2, ChartCandlestick, Cpu, Landmark, Leaf, Shapes, TrendingUp, User, Users, type LucideIcon } from 'lucide-react';
+import { Building2, ChartCandlestick, Cpu, Landmark, Shapes, Trophy, TrendingUp, User, Users, type LucideIcon } from 'lucide-react';
 
 /** Domain → icon + gradient used for automatic covers and list icons. */
 export const DOMAIN_STYLE: Record<string, { icon: LucideIcon; from: string; to: string }> = {
   politics: { icon: Landmark, from: '#5e5ce6', to: '#3634a3' },
   economy: { icon: TrendingUp, from: '#30b0c7', to: '#0071a4' },
-  climate: { icon: Leaf, from: '#34c759', to: '#248a3d' },
   society: { icon: Users, from: '#ff9f0a', to: '#c93400' },
   science_tech: { icon: Cpu, from: '#64d2ff', to: '#0a84ff' },
+  sports: { icon: Trophy, from: '#34c759', to: '#248a3d' },
   stocks: { icon: ChartCandlestick, from: '#ff6482', to: '#d30f45' },
   real_estate: { icon: Building2, from: '#ac8e68', to: '#7f6545' },
   personal: { icon: User, from: '#bf5af2', to: '#8944ab' },

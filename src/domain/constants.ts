@@ -12,14 +12,20 @@ export const USER: Author = { kind: 'user' };
 export const FORECAST_DOMAINS = [
   'politics',
   'economy',
-  'climate',
   'society',
   'science_tech',
+  'sports',
   'stocks',
   'real_estate',
   'personal',
   'other',
 ] as const;
+
+/** Domains that were removed from the list, with the domain their records move to when data is read. */
+const LEGACY_DOMAINS: Record<string, string> = { climate: 'other' };
+
+/** Maps a removed domain to its replacement; any other value (including custom ones) is kept as is. */
+export const normDomain = (d: string) => LEGACY_DOMAINS[d] ?? d;
 
 export function emptyDB(workspace: Workspace, now: string): DecisionDB {
   return {

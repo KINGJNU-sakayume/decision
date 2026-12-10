@@ -123,9 +123,9 @@ export const messages = {
 
   'domain.politics': ['정치', 'Politics'],
   'domain.economy': ['경제', 'Economy'],
-  'domain.climate': ['기후', 'Climate'],
   'domain.society': ['사회', 'Society'],
   'domain.science_tech': ['과학기술', 'Science & tech'],
+  'domain.sports': ['스포츠', 'Sports'],
   'domain.stocks': ['주식', 'Stocks'],
   'domain.real_estate': ['부동산', 'Real estate'],
   'domain.personal': ['개인', 'Personal'],

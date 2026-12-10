@@ -105,7 +105,7 @@
 :root {
   --d-politics: #3634a3;
   --d-economy: #0071a4;
-  --d-climate: #248a3d;
+  --d-sports: #248a3d;
   --d-society: #c93400;
   --d-science_tech: #0a7aff;
   --d-stocks: #d30f45;
@@ -118,7 +118,7 @@
   :root:where(:not([data-theme="light"])) {
   --d-politics: #7d7aff;
   --d-economy: #5ac8e0;
-  --d-climate: #30d158;
+  --d-sports: #30d158;
   --d-society: #ffb340;
   --d-science_tech: #64d2ff;
   --d-stocks: #ff6482;
@@ -131,7 +131,7 @@
 :root[data-theme="dark"] {
   --d-politics: #7d7aff;
   --d-economy: #5ac8e0;
-  --d-climate: #30d158;
+  --d-sports: #30d158;
   --d-society: #ffb340;
   --d-science_tech: #64d2ff;
   --d-stocks: #ff6482;

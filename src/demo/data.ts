@@ -44,7 +44,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[14, 0.85, '2주 만에 3권 완독']], outcome: 'yes', note: '독서 앱 기록: 4권 완독 (마지막 권 29일째)',
   },
   {
-    s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'climate', tags: ['여행'], created: -350, horizon: 40, p: 0.9,
+    s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'other', tags: ['여행'], created: -350, horizon: 40, p: 0.9,
     why: '봄철이라 결항이 드물다',
     criteria: '예약한 항공편이 결항 처리되지 않으면 Yes (지연은 Yes로 본다)', source: '항공사 앱 예약 내역',
     rationale: '같은 시기 작년 결항 공지가 거의 없었다', counter: '바람이 강한 날이 잦은 시기다',
@@ -129,7 +129,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'yes', note: '포트폴리오 0.8% / 지수 1.1% (가상)',
   },
   {
-    s: '올여름 열대야가 열흘을 넘는다', domain: 'climate', tags: ['날씨'], created: -190, horizon: 75, p: 0.6,
+    s: '올여름 열대야가 열흘을 넘는다', domain: 'other', tags: ['날씨'], created: -190, horizon: 75, p: 0.6,
     why: '작년에도 12일이었다',
     criteria: '동네 날씨 앱 기록에서 밤 최저기온 25도 이상인 날이 10일을 넘으면 Yes', source: '동네 날씨 앱 월별 기록',
     revs: [[30, 0.7, '7월 초에 벌써 4일']], outcome: 'yes', note: '열대야 14일 기록',
@@ -172,7 +172,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[40, 0.7, '첫 달 78만원 (아슬아슬)']], outcome: 'no', note: '3번째 달 친구 결혼식·병원비로 94만원',
   },
   {
-    s: '하프마라톤을 2시간 안에 완주한다', domain: 'personal', tags: ['운동'], created: -250, horizon: 90, p: 0.8,
+    s: '하프마라톤을 2시간 안에 완주한다', domain: 'sports', tags: ['운동'], created: -250, horizon: 90, p: 0.8,
     why: '연습 페이스로 계산하면 1시간 55분',
     criteria: '대회 공식 기록이 2시간 미만이면 Yes', source: '대회 기록 조회',
     rationale: '연습 기록이 꾸준히 나아지고 있다', counter: '대회 당일 날씨와 코스를 아직 모른다',
@@ -231,7 +231,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'yes', note: '정정 기간에 마지막 과목까지 확보',
   },
   {
-    s: '여름 동안 주 3회 수영을 유지한다', domain: 'personal', tags: ['운동', '습관'], created: -240, horizon: 70, p: 0.6,
+    s: '여름 동안 주 3회 수영을 유지한다', domain: 'sports', tags: ['운동', '습관'], created: -240, horizon: 70, p: 0.6,
     criteria: '수영장 출입 기록이 10주 중 8주 이상 주 3회면 Yes', source: '수영장 출입 기록',
     revs: [[35, 0.5, '장마 기간에 두 주 연속 2회']], outcome: 'no', note: '10주 중 6주만 주 3회',
   },
@@ -251,7 +251,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'no', note: '5명 참석 (1명 야근)',
   },
   {
-    s: '장마가 7월 둘째 주 전에 시작된다', domain: 'climate', tags: ['날씨'], created: -200, horizon: 30, p: 0.5,
+    s: '장마가 7월 둘째 주 전에 시작된다', domain: 'other', tags: ['날씨'], created: -200, horizon: 30, p: 0.5,
     criteria: '동네 날씨 앱에 "장마 시작" 알림이 7월 둘째 주 전에 오면 Yes', source: '동네 날씨 앱 알림 기록',
     revs: [[15, 0.6, '남쪽 지역 장마 시작 소식']], outcome: 'yes', note: '7월 첫째 주 금요일 장마 시작 알림',
   },
@@ -331,7 +331,7 @@ export const FORECASTS: ForecastSpec[] = [
 
   // ───────────── open
   {
-    s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', tags: ['날씨'], created: -12, horizon: 18, p: 0.55,
+    s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'other', tags: ['날씨'], created: -12, horizon: 18, p: 0.55,
     why: '최근 5년 중 3년은 셋째 주 안에 첫눈',
     criteria: '동네 날씨 앱 관측 기록에 12월 셋째 주 일요일까지 "눈"이 있으면 Yes', source: '동네 날씨 앱 관측 기록',
     rationale: '최근 5년 중 3년은 셋째 주 안에 첫눈이 왔다', counter: '올겨울은 평년보다 따뜻하다는 장기 예보',
@@ -402,7 +402,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[40, 0.65, '모의계좌 +4% (가상)']],
   },
   {
-    s: '내년 봄 동네 벚꽃이 3월 안에 핀다', domain: 'climate', tags: ['날씨'], created: -5, horizon: 120, p: 0.5,
+    s: '내년 봄 동네 벚꽃이 3월 안에 핀다', domain: 'other', tags: ['날씨'], created: -5, horizon: 120, p: 0.5,
     criteria: '동네 공원 벚나무가 3월 31일까지 개화하면 Yes (직접 확인)', source: '직접 촬영한 사진',
   },
   {
