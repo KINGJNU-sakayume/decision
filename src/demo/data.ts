@@ -44,7 +44,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[14, 0.85, '2주 만에 3권 완독']], outcome: 'yes', note: '독서 앱 기록: 4권 완독 (마지막 권 29일째)',
   },
   {
-    s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'climate', tags: ['여행'], created: -350, horizon: 40, p: 0.9,
+    s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'other', tags: ['여행'], created: -350, horizon: 40, p: 0.9,
     why: '봄철이라 결항이 드물다',
     criteria: '예약한 항공편이 결항 처리되지 않으면 Yes (지연은 Yes로 본다)', source: '항공사 앱 예약 내역',
     rationale: '같은 시기 작년 결항 공지가 거의 없었다', counter: '바람이 강한 날이 잦은 시기다',
@@ -65,7 +65,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[10, 0.2, '신청자 수 공지: 경쟁률 3.4:1']], outcome: 'no', note: '2지망 호실 배정',
   },
   {
-    s: '토익 850점 이상을 받는다', domain: 'personal', tags: ['영어', '취업'], created: -300, horizon: 60, p: 0.65,
+    s: '토익 850점 이상을 받는다', domain: 'career', tags: ['영어', '취업'], created: -300, horizon: 60, p: 0.65,
     why: '지난 시험 810점, 두 달 집중하면 가능',
     criteria: '정기 시험 성적표의 총점이 850점 이상이면 Yes', source: '시험 주관사 성적 조회',
     rationale: 'LC는 이미 450점대, RC만 올리면 된다', counter: 'RC 시간 배분이 계속 부족하다',
@@ -80,7 +80,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[12, 0.7, '백엔드 API 완성'], [28, 0.8, '통합 테스트 통과']], outcome: 'yes', note: '마감 이틀 전 배포·영상 제출',
   },
   {
-    s: '2학기 성적 장학금 심사에 통과한다', domain: 'personal', tags: ['장학금'], created: -330, horizon: 200, p: 0.6,
+    s: '2학기 성적 장학금 심사에 통과한다', domain: 'career', tags: ['장학금'], created: -330, horizon: 200, p: 0.6,
     why: '기준 평점 3.8, 지난 학기 3.9',
     criteria: '학교 장학 공지의 선정자 명단에 포함되면 Yes', source: '학교 장학 공지',
     rationale: '전공 과목 비중이 큰 학기라 유리하다', counter: '같은 과 지원자가 늘었다',
@@ -95,14 +95,14 @@ export const FORECASTS: ForecastSpec[] = [
     review: { summary: '과거 투표율이라는 기준점을 쓰고, 새 제도의 효과를 과대평가하지 않았다.', lessons: ['새 제도 도입 효과는 첫해에 작게 잡는다'] },
   },
   {
-    s: '원룸 관리비가 재계약 때 오른다', domain: 'real_estate', tags: ['자취', '주거'], created: -290, horizon: 60, p: 0.8,
+    s: '원룸 관리비가 재계약 때 오른다', domain: 'economy', tags: ['자취', '주거'], created: -290, horizon: 60, p: 0.8,
     why: '집주인이 공용 전기요금이 올랐다고 했다',
     criteria: '재계약서의 월 관리비가 지금(5만원)보다 높으면 Yes', source: '재계약서',
     rationale: '같은 건물 옆방은 이미 인상됐다', counter: '오래 산 세입자는 동결해 주기도 한다',
     outcome: 'yes', note: '관리비 5만원 → 6만원',
   },
   {
-    s: '이사 갈 때 보증금을 기한 안에 돌려받는다', domain: 'real_estate', tags: ['자취', '주거'], created: -300, horizon: 15, p: 0.85,
+    s: '이사 갈 때 보증금을 기한 안에 돌려받는다', domain: 'economy', tags: ['자취', '주거'], created: -300, horizon: 15, p: 0.85,
     why: '다음 세입자가 이미 정해졌다',
     criteria: '계약 만료일까지 보증금 전액이 계좌에 들어오면 Yes', source: '은행 입금 내역',
     rationale: '집주인이 그동안 약속을 잘 지켰다', counter: '수리비 정산으로 늦어질 수 있다',
@@ -129,7 +129,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'yes', note: '포트폴리오 0.8% / 지수 1.1% (가상)',
   },
   {
-    s: '올여름 열대야가 열흘을 넘는다', domain: 'climate', tags: ['날씨'], created: -190, horizon: 75, p: 0.6,
+    s: '올여름 열대야가 열흘을 넘는다', domain: 'other', tags: ['날씨'], created: -190, horizon: 75, p: 0.6,
     why: '작년에도 12일이었다',
     criteria: '동네 날씨 앱 기록에서 밤 최저기온 25도 이상인 날이 10일을 넘으면 Yes', source: '동네 날씨 앱 월별 기록',
     revs: [[30, 0.7, '7월 초에 벌써 4일']], outcome: 'yes', note: '열대야 14일 기록',
@@ -172,7 +172,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[40, 0.7, '첫 달 78만원 (아슬아슬)']], outcome: 'no', note: '3번째 달 친구 결혼식·병원비로 94만원',
   },
   {
-    s: '하프마라톤을 2시간 안에 완주한다', domain: 'personal', tags: ['운동'], created: -250, horizon: 90, p: 0.8,
+    s: '하프마라톤을 2시간 안에 완주한다', domain: 'sports', tags: ['운동'], created: -250, horizon: 90, p: 0.8,
     why: '연습 페이스로 계산하면 1시간 55분',
     criteria: '대회 공식 기록이 2시간 미만이면 Yes', source: '대회 기록 조회',
     rationale: '연습 기록이 꾸준히 나아지고 있다', counter: '대회 당일 날씨와 코스를 아직 모른다',
@@ -192,7 +192,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'no', note: '최고 제시가 21만원, 판매 보류',
   },
   {
-    s: '정보처리기사 필기에 한 번에 합격한다', domain: 'personal', tags: ['자격증', '취업'], created: -190, horizon: 45, p: 0.8,
+    s: '정보처리기사 필기에 한 번에 합격한다', domain: 'career', tags: ['자격증', '취업'], created: -190, horizon: 45, p: 0.8,
     why: '기출문제 점수가 안정적이다',
     criteria: '필기 합격자 발표에서 합격이면 Yes', source: '자격시험 합격자 발표',
     rationale: '기출 5회분 평균 78점', counter: '한 과목이라도 40점 미만이면 과락',
@@ -205,7 +205,7 @@ export const FORECASTS: ForecastSpec[] = [
     },
   },
   {
-    s: '첫 인턴 공채 코딩테스트를 통과한다', domain: 'science_tech', tags: ['취업', '개발'], created: -170, horizon: 21, p: 0.75,
+    s: '첫 인턴 공채 코딩테스트를 통과한다', domain: 'career', tags: ['취업', '개발'], created: -170, horizon: 21, p: 0.75,
     why: '알고리즘 문제를 매일 풀었다',
     criteria: '코딩테스트 결과 안내 메일에서 합격이면 Yes', source: '채용 사이트 결과 메일',
     rationale: '연습 사이트 중급 문제 정답률 70%', counter: '실전은 시간 제한이 더 빡빡하다',
@@ -225,23 +225,23 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'yes', note: '출시 3일째 기본 모델 품절 표시',
   },
   {
-    s: '수강신청에서 원하는 교양 3과목을 모두 잡는다', domain: 'personal', tags: ['수강신청'], created: -270, horizon: 10, p: 0.4,
+    s: '수강신청에서 원하는 교양 3과목을 모두 잡는다', domain: 'career', tags: ['수강신청'], created: -270, horizon: 10, p: 0.4,
     why: '인기 과목이 둘이다',
     criteria: '수강신청 마감 시점 시간표에 3과목이 모두 있으면 Yes', source: '수강신청 확인서',
     outcome: 'yes', note: '정정 기간에 마지막 과목까지 확보',
   },
   {
-    s: '여름 동안 주 3회 수영을 유지한다', domain: 'personal', tags: ['운동', '습관'], created: -240, horizon: 70, p: 0.6,
+    s: '여름 동안 주 3회 수영을 유지한다', domain: 'sports', tags: ['운동', '습관'], created: -240, horizon: 70, p: 0.6,
     criteria: '수영장 출입 기록이 10주 중 8주 이상 주 3회면 Yes', source: '수영장 출입 기록',
     revs: [[35, 0.5, '장마 기간에 두 주 연속 2회']], outcome: 'no', note: '10주 중 6주만 주 3회',
   },
   {
-    s: '겨울 자취방 전기요금이 한 달 7만원을 넘는다', domain: 'real_estate', tags: ['자취', '공과금'], created: -230, horizon: 70, p: 0.45,
+    s: '겨울 자취방 전기요금이 한 달 7만원을 넘는다', domain: 'economy', tags: ['자취', '공과금'], created: -230, horizon: 70, p: 0.45,
     criteria: '1월 전기요금 고지서 금액이 7만원을 넘으면 Yes', source: '전기요금 고지서',
     outcome: 'yes', note: '1월 고지서 7만 8천원',
   },
   {
-    s: '학기 공모전에서 입상한다', domain: 'personal', tags: ['공모전'], created: -300, horizon: 120, p: 0.3,
+    s: '학기 공모전에서 입상한다', domain: 'career', tags: ['공모전'], created: -300, horizon: 120, p: 0.3,
     criteria: '공모전 결과 발표에서 장려상 이상이면 Yes', source: '공모전 결과 발표',
     revs: [[60, 0.25, '지원 팀이 예상보다 많음 (48팀)']], outcome: 'no', note: '본선 진출, 입상 못 함',
   },
@@ -251,12 +251,12 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'no', note: '5명 참석 (1명 야근)',
   },
   {
-    s: '장마가 7월 둘째 주 전에 시작된다', domain: 'climate', tags: ['날씨'], created: -200, horizon: 30, p: 0.5,
+    s: '장마가 7월 둘째 주 전에 시작된다', domain: 'other', tags: ['날씨'], created: -200, horizon: 30, p: 0.5,
     criteria: '동네 날씨 앱에 "장마 시작" 알림이 7월 둘째 주 전에 오면 Yes', source: '동네 날씨 앱 알림 기록',
     revs: [[15, 0.6, '남쪽 지역 장마 시작 소식']], outcome: 'yes', note: '7월 첫째 주 금요일 장마 시작 알림',
   },
   {
-    s: '이번 학기 전공 3과목 모두 A 이상을 받는다', domain: 'personal', tags: ['성적'], created: -140, horizon: 100, p: 0.35,
+    s: '이번 학기 전공 3과목 모두 A 이상을 받는다', domain: 'career', tags: ['성적'], created: -140, horizon: 100, p: 0.35,
     criteria: '성적 발표 화면에서 전공 3과목 모두 A0 이상이면 Yes', source: '학교 포털 성적 조회',
     outcome: 'no', note: '자료구조 B+, 나머지 두 과목 A',
   },
@@ -301,7 +301,7 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'no', note: '31일 체크',
   },
   {
-    s: '지도교수 면담에서 대학원 진학을 권유받는다', domain: 'other', tags: ['진로'], created: -200, horizon: 30, p: 0.4,
+    s: '지도교수 면담에서 대학원 진학을 권유받는다', domain: 'career', tags: ['진로'], created: -200, horizon: 30, p: 0.4,
     criteria: '면담 중 교수님이 대학원 진학을 직접 권하면 Yes', source: '면담 메모',
     outcome: 'ambiguous', note: '"관심 있으면 연구실에 들러 보라"는 말만 들어 판정이 애매함',
   },
@@ -313,14 +313,14 @@ export const FORECASTS: ForecastSpec[] = [
     outcome: 'annulled', note: '노선 계획 자체가 철회되어 판정 불가',
   },
   {
-    s: '연말 공연 티켓 예매에 성공한다', domain: 'personal', tags: ['공연'], created: -100, horizon: 40, p: 0.5,
+    s: '연말 공연 티켓 예매에 성공한다', domain: 'culture', tags: ['공연'], created: -100, horizon: 40, p: 0.5,
     criteria: '예매 오픈 당일 원하는 날짜 좌석 2장을 결제하면 Yes', source: '예매 사이트 결제 내역',
     cancel: '공연이 취소되어 예측을 철회',
   },
 
   // ───────────── open but past the deadline: "판정할 차례"
   {
-    s: '한 달 동안 운동을 12회 이상 기록한다', domain: 'personal', tags: ['운동', '습관'], created: -32, horizon: 30, p: 0.7,
+    s: '한 달 동안 운동을 12회 이상 기록한다', domain: 'health', tags: ['운동', '습관'], created: -32, horizon: 30, p: 0.7,
     why: '헬스장 등록 첫 달',
     criteria: '운동 기록 앱의 30일 기록이 12회 이상이면 Yes', source: '운동 기록 앱',
   },
@@ -331,7 +331,7 @@ export const FORECASTS: ForecastSpec[] = [
 
   // ───────────── open
   {
-    s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', tags: ['날씨'], created: -12, horizon: 18, p: 0.55,
+    s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'other', tags: ['날씨'], created: -12, horizon: 18, p: 0.55,
     why: '최근 5년 중 3년은 셋째 주 안에 첫눈',
     criteria: '동네 날씨 앱 관측 기록에 12월 셋째 주 일요일까지 "눈"이 있으면 Yes', source: '동네 날씨 앱 관측 기록',
     rationale: '최근 5년 중 3년은 셋째 주 안에 첫눈이 왔다', counter: '올겨울은 평년보다 따뜻하다는 장기 예보',
@@ -343,7 +343,7 @@ export const FORECASTS: ForecastSpec[] = [
     rationale: '지원자가 없으면 순번제로 정한다', counter: '이번 달 발제자가 다음 달도 하겠다고 했다',
   },
   {
-    s: '이번 학기 평점이 4.0 이상이다', domain: 'personal', tags: ['성적'], created: -30, horizon: 70, p: 0.55,
+    s: '이번 학기 평점이 4.0 이상이다', domain: 'career', tags: ['성적'], created: -30, horizon: 70, p: 0.55,
     why: '지난 학기 4.05, 이번 학기 전공이 더 어렵다',
     criteria: '학기 성적 발표일에 포털에 표시된 학기 평점 (4.5 만점) 기준', source: '학교 포털 성적 조회',
     rationale: '중간고사 평균 4.2. 출석과 과제 점수도 만점', counter: '기말 비중이 40%이고 팀 과제 2개가 남아 있다',
@@ -351,19 +351,19 @@ export const FORECASTS: ForecastSpec[] = [
     clarify: [[16, '계절학기 성적은 포함하지 않는다']],
   },
   {
-    s: '영어 단어 하루 30개 습관을 100일 이어간다', domain: 'personal', tags: ['영어', '습관'], created: -40, horizon: 100, p: 0.5,
+    s: '영어 단어 하루 30개 습관을 100일 이어간다', domain: 'career', tags: ['영어', '습관'], created: -40, horizon: 100, p: 0.5,
     criteria: '단어 앱 연속 학습일이 100일에 도달하면 Yes', source: '단어 앱 연속 기록',
     revs: [[20, 0.6, '20일 연속 달성']],
   },
   {
-    s: '졸업 전까지 정보처리기사 자격증을 딴다', domain: 'personal', tags: ['자격증', '취업'], created: -150, horizon: 540, p: 0.6,
+    s: '졸업 전까지 정보처리기사 자격증을 딴다', domain: 'career', tags: ['자격증', '취업'], created: -150, horizon: 540, p: 0.6,
     why: '필기는 이번에 붙을 것 같고 실기가 관건',
     criteria: '졸업일 전에 최종 합격 발표를 받으면 Yes', source: '자격시험 합격자 발표',
     rationale: '전공 과목과 범위가 겹친다', counter: '실기 합격률이 낮고 졸업 학기에 시간이 부족하다',
     revs: [[40, 0.5, '필기 첫 시험 과락으로 불합격'], [120, 0.7, '필기 재시험 합격 (82점)']],
   },
   {
-    s: '2년 안에 전세로 옮긴다', domain: 'real_estate', tags: ['주거'], created: -90, horizon: 700, p: 0.45,
+    s: '2년 안에 전세로 옮긴다', domain: 'economy', tags: ['주거'], created: -90, horizon: 700, p: 0.45,
     criteria: '2년 안에 전세 계약서에 서명하면 Yes', source: '임대차 계약서',
     rationale: '월세를 계속 내는 것보다 유리하다', counter: '보증금을 모으려면 취업이 먼저다',
   },
@@ -382,7 +382,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[30, 0.35, '로그인 기능 구현에서 2주 지연']],
   },
   {
-    s: '하반기 인턴십 서류에 2곳 이상 붙는다', domain: 'personal', tags: ['취업'], created: -20, horizon: 60, p: 0.5,
+    s: '하반기 인턴십 서류에 2곳 이상 붙는다', domain: 'career', tags: ['취업'], created: -20, horizon: 60, p: 0.5,
     criteria: '서류 합격 안내를 2곳 이상에서 받으면 Yes', source: '채용 사이트 결과 메일',
     rationale: '6곳 지원 예정, 작년보다 프로젝트 경험이 늘었다', counter: '코딩테스트 결과가 아직 불안하다',
     revs: [[10, 0.55, '포트폴리오 첨삭을 받음']],
@@ -402,7 +402,7 @@ export const FORECASTS: ForecastSpec[] = [
     revs: [[40, 0.65, '모의계좌 +4% (가상)']],
   },
   {
-    s: '내년 봄 동네 벚꽃이 3월 안에 핀다', domain: 'climate', tags: ['날씨'], created: -5, horizon: 120, p: 0.5,
+    s: '내년 봄 동네 벚꽃이 3월 안에 핀다', domain: 'other', tags: ['날씨'], created: -5, horizon: 120, p: 0.5,
     criteria: '동네 공원 벚나무가 3월 31일까지 개화하면 Yes (직접 확인)', source: '직접 촬영한 사진',
   },
   {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createForecast, resolveForecast, reviseProbability } from './forecast';
 import { createDecision, decide } from './decision';
 import { verifyDB, verifyDecision, verifyForecast } from './integrity';
-import { emptyDB } from './schema';
+import { emptyDB, Forecast } from './schema';
 import { testCtx } from './testCtx';
 
 function sample() {
@@ -14,6 +14,18 @@ function sample() {
   f = reviseProbability(f, { probability: 0.5, reason: 'r2' }, ctx);
   return { f, ctx };
 }
+
+describe('removed domains', () => {
+  it('moves climate records to other when read, without breaking the hash chain', () => {
+    const { f } = sample();
+    const read = Forecast.parse({ ...f, domain: 'climate' });
+    expect(read.domain).toBe('other');
+    expect(verifyForecast(read)).toEqual([]);
+    expect(Forecast.parse({ ...f, domain: 'real_estate' }).domain).toBe('economy');
+    for (const d of ['sports', 'career', 'culture', 'health']) expect(Forecast.parse({ ...f, domain: d }).domain).toBe(d);
+    expect(Forecast.parse({ ...f, domain: 'my-custom' }).domain).toBe('my-custom');
+  });
+});
 
 describe('integrity', () => {
   it('detects editing the initial probability after the fact', () => {

@@ -90,7 +90,7 @@ export function ForecastNew() {
     });
     if (ok) nav(`/forecasts/${id}`, { replace: true });
   };
-  const financial = form.domain === 'stocks' || form.domain === 'real_estate' || form.domain === 'economy';
+  const financial = form.domain === 'stocks' || form.domain === 'economy';
   return (
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={t('fc.new')} back={{ to: '/forecasts', label: t('fc.title') }} />
