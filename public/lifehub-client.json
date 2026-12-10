@@ -1,0 +1,9 @@
+{
+  "client_id": "https://kingjnu-sakayume.github.io/decision/lifehub-client.json",
+  "client_name": "Decision",
+  "client_uri": "https://kingjnu-sakayume.github.io/decision/",
+  "redirect_uris": ["https://kingjnu-sakayume.github.io/decision/lifehub/"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}

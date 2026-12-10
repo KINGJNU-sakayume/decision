@@ -52,12 +52,36 @@ function update<C extends Collection>(
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 
 // ── Forecasts
-export function createForecast(db: DecisionDB, input: F.NewForecastInput, ctx: Ctx): [DecisionDB, Forecast] {
-  const f = F.createForecast({ ...input, isSample: db.workspace === 'demo' || input.isSample }, ctx);
-  return [log(put(db, 'forecasts', f), ctx, { type: 'forecast.created', entityType: 'forecast', entityId: f.id, summary: `${f.statement} — ${pct(f.revisions[0]!.probability)}` }), f];
+/**
+ * Where a record came from, for records saved from a Life Hub proposal: a deterministic id (so two devices applying
+ * the same proposal make the same record), the time the user stated it (`at`, used for the locked createdAt or the
+ * revision time; the document's own updatedAt and the audit event stay at the real save time) and a label for the
+ * audit summary. Omitted for everything typed in the app.
+ */
+export interface RecordOrigin {
+  id?: string;
+  at?: string;
+  via?: string;
+  author?: Author;
 }
-export const reviseForecast = (db: DecisionDB, id: string, input: { probability: number; reason: string }, ctx: Ctx) =>
-  update(db, 'forecasts', id, (f) => F.reviseProbability(f, input, ctx), ctx, 'forecast.revised', `→ ${pct(input.probability)}: ${input.reason}`);
+/** A Ctx whose clock reads `origin.at` and whose ids start with `ids`, for the domain function only. */
+function originCtx(ctx: Ctx, origin: RecordOrigin, ids: string[]): Ctx {
+  const queue = [...ids];
+  return { now: () => origin.at ?? ctx.now(), id: () => queue.shift() ?? ctx.id() };
+}
+const via = (summary: string, origin: RecordOrigin) => (origin.via ? `${summary} · ${origin.via}` : summary);
+
+export function createForecast(db: DecisionDB, input: F.NewForecastInput, ctx: Ctx, origin: RecordOrigin = {}): [DecisionDB, Forecast] {
+  const ids = origin.id ? [origin.id, `${origin.id}.r0`] : [];
+  const made = F.createForecast({ ...input, isSample: db.workspace === 'demo' || input.isSample }, originCtx(ctx, origin, ids), origin.author ?? USER);
+  const f = origin.at ? { ...made, updatedAt: ctx.now() } : made;
+  return [log(put(db, 'forecasts', f), ctx, { type: 'forecast.created', entityType: 'forecast', entityId: f.id, summary: via(`${f.statement} — ${pct(f.revisions[0]!.probability)}`, origin) }), f];
+}
+export const reviseForecast = (db: DecisionDB, id: string, input: { probability: number; reason: string }, ctx: Ctx, origin: RecordOrigin = {}) =>
+  update(db, 'forecasts', id, (f) => {
+    const next = F.reviseProbability(f, input, originCtx(ctx, origin, origin.id ? [origin.id] : []), origin.author ?? USER);
+    return origin.at ? { ...next, updatedAt: ctx.now() > f.updatedAt ? ctx.now() : f.updatedAt } : next;
+  }, ctx, 'forecast.revised', via(`→ ${pct(input.probability)}: ${input.reason}`, origin));
 export const resolveForecast = (db: DecisionDB, id: string, input: F.ResolveInput, ctx: Ctx) =>
   update(db, 'forecasts', id, (f) => F.resolveForecast(f, input, ctx), ctx, 'forecast.resolved', `outcome=${input.outcome}`);
 export const cancelForecast = (db: DecisionDB, id: string, reason: string, ctx: Ctx) =>

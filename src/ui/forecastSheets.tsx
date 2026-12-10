@@ -192,6 +192,8 @@ export function HistorySheet({ f, open, onClose }: Base) {
                 <div className="text-[15px]">{r.reason}</div>
                 <div className="tnum mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-ink-2">
                   {i === 0 ? <Badge>{t('fc.initial')}</Badge> : null}
+                  {/* saved from a Life Hub proposal (ids typed in the app never start with lh_) */}
+                  {r.id.startsWith('lh_') && <Badge tone="accent" className="lh-badge">{t('lh.from')}</Badge>}
                   {fmtDateTime(r.at)}
                   <span className="font-mono" title={r.hash}>#{r.hash.slice(0, 8)}</span>
                 </div>

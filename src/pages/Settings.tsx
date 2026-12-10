@@ -13,6 +13,7 @@ import { useDB, useTitle } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Sheet } from '../ui/Sheet';
 import { toast } from '../ui/Toast';
+import { LifeHubSettings } from '../ui/LifeHub';
 import { Badge, Button, buttonCls, copyText, cx, ErrorText, Field, Input, Notice, PageHeader, Segmented, TextArea } from '../ui/ui';
 
 /** Human-readable audit event line (types are stable codes; summaries may hold raw values). */
@@ -199,6 +200,7 @@ export function Settings() {
         </div>
 
         <div className="flex flex-col gap-8">
+          <LifeHubSettings />
           <ImportPanel />
 
           <InsetList title={t('st.storage')} footer={t('st.storageInfo')}>

@@ -30,7 +30,10 @@ GitHub Pages (정적 호스팅, PWA)
 - 도메인 함수는 `Ctx { now(), id() }`를 주입받으므로 테스트에서 결정적으로 동작한다.
 - 해시는 동기 SHA-256(자체 구현, FIPS 벡터로 테스트)으로 계산한다. 리듀서가 동기 순수 함수로 유지된다.
 - **첫 로딩 경량화**: 라우트, 시트, 내보내기 코드(CSV·ICS·zip·JSON Schema), 데모 데이터, zod 스키마는 필요할 때 받는다. 런타임 상수(`USER`, `FORECAST_DOMAINS`, `SCHEMA_VERSION`, `emptyDB`)는 `domain/constants.ts`에 있고 도메인·UI는 스키마를 `import type`으로만 쓴다. `store.read()`는 IndexedDB 읽기와 병렬로 `import('../domain/schema')`를 받아 검증한다. react·react-dom·react-router는 `vendor` 청크로 분리해 배포 사이 캐시를 유지한다. `scripts/check-size.mjs`가 첫 방문 JS(gzip) 예산을 CI에서 확인한다.
-- 2단계 동기화(Cloudflare/GitHub)와 Life Hub 연동은 `store` 아래에 어댑터를 추가하는 방식으로 붙인다. 도메인 계층은 바꾸지 않는다.
+- Life Hub 연동(`src/lifehub/`)은 `store` 위에 붙는다. 도메인 계층은 바꾸지 않고, 기존 액션(`createForecast`·`reviseForecast`)에 출처 정보(`RecordOrigin`: 결정적 id, 말한 시각, 감사 로그 표기)만 넘길 수 있게 했다. 진입 번들에는 `lifehub/bus.ts`(상태와 배지)만 들어가고 나머지는 연결한 브라우저에서만 지연 로드한다.
+  - 제안: Claude 커넥터가 만든 `forecast`·`forecast_revision` 후보를 `GET /decision/v1/candidates?status=open`으로 받아 `proposals.ts`가 다시 검증한다. 소유자가 앱에서 [기록]하거나, Claude 카드에서 승인한 것은 조건이 맞으면 자동 기록한다(설정에서 끔). 저장한 레코드의 id는 `lh_<base64url(제안 key)>`(새 예측의 첫 revision은 `<id>.r0`)이고, 영수증은 이 id로 기록에서 다시 만든다.
+  - 수정 제안의 revision 시각은 제안이 만들어진 시각(사용자가 말한 때)이다. 그 시각이 마지막 revision보다 이르거나, 판정 기한 뒤이거나, 예측이 판정·취소됐으면 기록하지 않고 사유를 보여 준다(거절만 가능).
+  - 기기 간 동기화(Life Hub P6, `PUT /decision/v1/sync`)와 Life Board 타일(P7, `PUT /decision/v1/board`)은 §6.1과 README를 보라.
 
 ## 3. 데이터 모델
 
@@ -164,6 +167,15 @@ DecisionDB {
   - Retrospective: 서술 필드는 최신 쪽을 쓰고, 교훈, 가상 결과, 만족도는 id 기준 합집합이다. 합집합이므로 다른 기기에서 지운 교훈이 다시 나타날 수 있다.
   - Review: id 기준으로 추가만 한다. 같은 id에 내용이 다르면 거부한다.
 - **병합(출처 = LLM)**: 리뷰, 회고의 교훈, 가상 결과(선택하지 않은 대안 대상)의 **추가만** 허용한다. 추가된 항목의 author는 `{kind:'llm', model, importedAt}`으로 덮어쓴다. 그 밖의 추가, 수정, 삭제는 모두 `llm_not_allowed`로 거부하고 미리보기에 보여 준다.
+
+### 6.1 기기 간 동기화 (Life Hub P6)
+
+- 문서: `{ app: 'decision', version: 1, exportedAt, db, tombstones: [] }`. `db`는 실제 워크스페이스의 `DecisionDB` 전체다. 데모는 보내지 않는다.
+- 한 번의 패스: meta 확인 → 서버 버전이 바뀌었으면 받아서 Zod 검증 → 병합 → `If-Match: "<버전>"`(처음이면 `If-None-Match: *`)으로 PUT → 412면 다시 병합, 최대 3회. 받은 문서가 검증을 통과하지 못하면 동기화를 멈추고 이 기기의 기록은 건드리지 않는다.
+- 병합은 파일 병합(`planImport`, merge)을 그대로 쓴다. 거부된 항목은 이 기기 쪽을 유지하고 Settings에 "동기화 충돌"로 보여 준다. 병합 자체의 `import.merge` 이벤트와 시각은 버리고, 비교는 배열 순서와 문서 시각을 무시하는 `contentKey`로 한다. 그래야 두 기기가 같은 내용을 서로 끝없이 다시 쓰지 않는다.
+- 삭제: 별도 tombstone 없이 감사 로그로 전한다. `decision.deleted`·`retrospective.deleted`·`retro.lesson_removed` 이벤트는 id 합집합으로 합쳐지므로, 병합 뒤 그 이벤트가 가리키는 레코드를 양쪽에서 지운다. 그래서 동기화에서는 지운 교훈이 다시 나타나지 않는다.
+- 크기: Hub 한도는 1 MiB, 앱은 900 KiB에서 멈춘다(80%에서 경고). 감사 로그가 가장 빨리 커진다.
+- 시점: 앱을 열 때, 탭이 다시 보일 때, 기록을 바꾼 지 5초 뒤, 「지금 동기화」. 실패하면 10초부터 두 배씩 최대 10분 간격으로 다시 시도한다.
 
 ## 7. LLM 워크플로
 

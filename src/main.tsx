@@ -7,12 +7,15 @@ import { store } from './store/store';
 import { applyTheme } from './store/settings';
 import { translate, type TFn } from './i18n/i18n';
 import { toast } from './ui/Toast';
+import { lifeHubInUse, loadHub } from './lifehub/bus';
 
 const t: TFn = (key, vars) => translate(store.getState().settings.lang, key, vars);
 
 applyTheme(store.getState().settings.theme);
 document.documentElement.lang = store.getState().settings.lang;
 void store.load();
+// The Life Hub bridge loads only for a browser that connected (or is coming back from signing in).
+if (lifeHubInUse()) void loadHub().then((h) => h.boot());
 
 store.onNotice((n) => toast(t(n === 'conflict' ? 'toast.conflict' : 'toast.otherTab'), { tone: n === 'conflict' ? 'warn' : 'info', duration: n === 'conflict' ? 8000 : 3000 }));
 

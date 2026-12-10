@@ -16,6 +16,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['icon.svg'],
+      workbox: {
+        // The Life Hub sign-in callback is its own static page: the service worker must not answer it with index.html.
+        navigateFallbackDenylist: [/\/lifehub\//],
+      },
       manifest: {
         name: 'Decision — personal judgment lab',
         short_name: 'Decision',
