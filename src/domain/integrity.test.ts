@@ -21,7 +21,8 @@ describe('removed domains', () => {
     const read = Forecast.parse({ ...f, domain: 'climate' });
     expect(read.domain).toBe('other');
     expect(verifyForecast(read)).toEqual([]);
-    expect(Forecast.parse({ ...f, domain: 'sports' }).domain).toBe('sports');
+    expect(Forecast.parse({ ...f, domain: 'real_estate' }).domain).toBe('economy');
+    for (const d of ['sports', 'career', 'culture', 'health']) expect(Forecast.parse({ ...f, domain: d }).domain).toBe(d);
     expect(Forecast.parse({ ...f, domain: 'my-custom' }).domain).toBe('my-custom');
   });
 });

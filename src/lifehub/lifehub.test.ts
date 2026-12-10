@@ -66,6 +66,8 @@ describe('parseProposal', () => {
   it('accepts sports and maps the removed climate domain to other', () => {
     expect(must(parseProposal(forecastItem({ domain: 'sports' })))).toMatchObject({ type: 'forecast', domain: 'sports' });
     expect(must(parseProposal(forecastItem({ domain: 'climate' })))).toMatchObject({ type: 'forecast', domain: 'other' });
+    expect(must(parseProposal(forecastItem({ domain: 'real_estate' })))).toMatchObject({ type: 'forecast', domain: 'economy' });
+    for (const d of ['career', 'culture', 'health']) expect(must(parseProposal(forecastItem({ domain: d })))).toMatchObject({ type: 'forecast', domain: d });
   });
 
   it('refuses anything outside the contract', () => {

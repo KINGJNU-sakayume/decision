@@ -16,13 +16,15 @@ export const FORECAST_DOMAINS = [
   'science_tech',
   'sports',
   'stocks',
-  'real_estate',
+  'career',
+  'culture',
+  'health',
   'personal',
   'other',
 ] as const;
 
 /** Domains that were removed from the list, with the domain their records move to when data is read. */
-const LEGACY_DOMAINS: Record<string, string> = { climate: 'other' };
+const LEGACY_DOMAINS: Record<string, string> = { climate: 'other', real_estate: 'economy' };
 
 /** Maps a removed domain to its replacement; any other value (including custom ones) is kept as is. */
 export const normDomain = (d: string) => LEGACY_DOMAINS[d] ?? d;
