@@ -478,6 +478,8 @@ export const messages = {
   'fc.clarifyHelp': ['원문은 바꿀 수 없으므로, 해석이 애매한 부분을 보충 설명으로 남깁니다.', 'The original cannot change, so add notes where its meaning is unclear.'],
   'fc.cancelBtn': ['취소하기', 'Cancel it'],
   'fc.cover': ['커버 이미지', 'Cover image'],
+  'fc.classify': ['분야 · 태그', 'Domain & tags'],
+  'fc.classifyHelp': ['판정 전후 언제든 바꿀 수 있습니다. 잠긴 예측 내용과 확률 수정 이력에는 영향이 없습니다.', 'Can be changed any time, even after resolution. Locked forecast content and the revision history are not affected.'],
   'fc.coverPreview': ['개요 카드 미리보기', 'Overview card preview'],
   'fc.imageUrl': ['커버 이미지 URL', 'Cover image URL'],
   'fc.imageHelp': ['개요 카드에만 표시됩니다. 비워 두면 분야별 기본 커버를 씁니다. 외부 이미지는 오프라인이거나 링크가 깨지면 기본 커버로 바뀝니다.', 'Shown only on Overview cards. Leave empty for the domain cover. External images fall back to it when offline or broken.'],

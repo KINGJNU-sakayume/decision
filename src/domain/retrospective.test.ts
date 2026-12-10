@@ -22,6 +22,17 @@ const input = {
   actualOutcome: '전공 만족, 통학 부담',
 };
 
+describe('retrospective tags', () => {
+  it('can be replaced and cleared through update', () => {
+    const ctx = testCtx('2026-03-01T09:00:00.000Z');
+    const r = createRetrospective({ ...input, tags: ['진학'] }, ctx);
+    const next = updateRetrospective(r, { tags: ['진학', '학교'] }, ctx);
+    expect(next.tags).toEqual(['진학', '학교']);
+    expect(updateRetrospective(next, { tags: [] }, ctx).tags).toEqual([]);
+    expect(updateRetrospective(next, { title: '대학 선택 복기' }, ctx).tags).toEqual(['진학', '학교']);
+  });
+});
+
 describe('retrospective', () => {
   it('requires exactly one chosen option', () => {
     const ctx = testCtx();
