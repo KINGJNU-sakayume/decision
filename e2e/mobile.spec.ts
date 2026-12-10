@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('mobile: + menu on the overview → new forecast → it appears in the list', async ({ page }) => {
+test('mobile: + menu in the header → new forecast → it appears in the list', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
     localStorage.clear();
@@ -22,4 +22,10 @@ test('mobile: + menu on the overview → new forecast → it appears in the list
 
   await page.getByRole('navigation', { name: 'mobile' }).getByRole('link', { name: /Forecasts/ }).click();
   await expect(page.getByRole('link', { name: /모바일 예측/ })).toBeVisible();
+
+  // search sits behind a button on small screens
+  await page.getByRole('button', { name: '기록 검색' }).click();
+  await page.getByRole('combobox', { name: '기록 검색' }).fill('모바일');
+  await page.getByRole('option', { name: /모바일 예측/ }).click();
+  await expect(page.getByRole('heading', { name: '모바일 예측', level: 1 })).toBeVisible();
 });

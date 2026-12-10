@@ -340,36 +340,6 @@ export function Matrix({ options, criteria, chosenId }: { options: DecisionOptio
   );
 }
 
-/** Horizontal bars of weighted scores (1–5), leader highlighted. */
-export function ScoreBars({ d, limit }: { d: Decision; limit?: number }) {
-  const t = useT();
-  const ws = weightedScores(d);
-  const rows = d.options
-    .map((o) => ({ o, w: ws.find((x) => x.optionId === o.id)! }))
-    .sort((a, b) => (b.w.weighted ?? -1) - (a.w.weighted ?? -1))
-    .slice(0, limit);
-  const best = rows[0]?.w.weighted ?? null;
-  if (!rows.length) return <p className="text-[15px] text-ink-2">{t('dc.noOptions')}</p>;
-  return (
-    <ul className="flex flex-col gap-2.5">
-      {rows.map(({ o, w }) => {
-        const lead = w.weighted !== null && w.weighted === best;
-        return (
-          <li key={o.id}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 text-[15px]">
-              <span className={cx('min-w-0 truncate', lead && 'font-semibold')}>{o.label}</span>
-              <span className="tnum shrink-0 text-[13px] text-ink-2">{w.weighted !== null ? w.weighted.toFixed(2) : t('dc.unscored')}</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-fill" aria-hidden>
-              <div className={cx('h-full rounded-full', lead ? 'bg-accent' : 'bg-ink-3')} style={{ width: `${w.weighted ? (w.weighted / 5) * 100 : 0}%` }} />
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 export function DeleteDraftButton({ onDelete }: { onDelete: () => void }) {
   const t = useT();
   return <Button variant="destructive" onClick={onDelete}><Trash2 size={16} /> {t('dc.deleteDraft')}</Button>;

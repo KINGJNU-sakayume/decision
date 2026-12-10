@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { BookOpen, Ellipsis, Lightbulb, NotebookPen, Pencil, Smile, Sparkles, Trash2, Waypoints, X } from 'lucide-react';
+import { Ellipsis, Lightbulb, NotebookPen, Pencil, Smile, Sparkles, Trash2, Waypoints, X } from 'lucide-react';
 import * as A from '../domain/actions';
 import { chosenOption } from '../domain/retrospective';
 import type { Counterfactual, Retrospective } from '../domain/schema';
@@ -8,15 +8,16 @@ import { useT } from '../i18n/i18n';
 import { store } from '../store/store';
 import { MiniLine } from '../ui/charts/MiniLine';
 import { useAction, useDB, useSheets, useTitle } from '../ui/hooks';
+import { RetroBackground } from '../ui/Background';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Sheet, SheetGroup } from '../ui/Sheet';
 import { toast } from '../ui/Toast';
-import { AuthorBadge, Badge, Button, cx, EmptyState, ErrorText, Field, Input, KV, LinkButton, Notice, PageHeader, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
+import { AuthorBadge, Badge, Button, cx, EmptyState, ErrorText, Field, Input, LinkButton, Notice, PageHeader, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
 import { OptionsEditor } from './Retrospectives';
 
-type SheetKey = 'edit' | 'cf' | 'sat' | 'lesson' | 'then' | 'reviews' | 'llm';
+type SheetKey = 'edit' | 'cf' | 'sat' | 'lesson' | 'reviews' | 'llm';
 type Base = { r: Retrospective; open: boolean; onClose: () => void };
 
 function useSave(onClose: () => void) {
@@ -116,23 +117,6 @@ function LessonSheet({ r, open, onClose }: Base) {
         <Field label={t('rt.lesson')}>{(id) => <TextArea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
       </SheetGroup>
       <ErrorText>{error}</ErrorText>
-    </Sheet>
-  );
-}
-
-function ThenSheet({ r, open, onClose }: Base) {
-  const t = useT();
-  return (
-    <Sheet open={open} onClose={onClose} title={t('rt.then')}>
-      <div className="rounded-xl bg-surface px-4">
-        <dl>
-          <KV k={t('rt.context')}>{r.context}</KV>
-          <KV k={t('rt.reasoning')}>{r.reasoning}</KV>
-          <KV k={t('rt.values')}>{r.values}</KV>
-          <KV k={t('rt.expected')}>{r.expectedOutcome}</KV>
-        </dl>
-      </div>
-      <Notice>{t('rt.hindsightNote')}</Notice>
     </Sheet>
   );
 }
@@ -251,7 +235,6 @@ export function RetroDetail() {
             ) : <p className="mt-1 text-[15px] text-ink-3">{t('common.none')}</p>}
           </section>
           <InsetList>
-            <ListRow onClick={() => sheets.show('then')} chevron icon={<RowIcon color="#5856d6"><BookOpen size={16} /></RowIcon>} label={t('rt.then')} />
             <ListRow
               onClick={() => sheets.show('reviews')}
               chevron
@@ -264,11 +247,14 @@ export function RetroDetail() {
         </div>
       </div>
 
+      <div className="mt-12">
+        <RetroBackground r={r} onEdit={() => sheets.show('edit')} />
+      </div>
+
       <EditSheet r={r} open={sheets.is('edit')} onClose={sheets.close} />
       <CounterfactualSheet r={r} open={sheets.is('cf')} onClose={sheets.close} />
       <SatisfactionSheet r={r} open={sheets.is('sat')} onClose={sheets.close} />
       <LessonSheet r={r} open={sheets.is('lesson')} onClose={sheets.close} />
-      <ThenSheet r={r} open={sheets.is('then')} onClose={sheets.close} />
       <ReviewsSheet
         open={sheets.is('reviews')}
         onClose={sheets.close}

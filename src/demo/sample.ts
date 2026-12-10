@@ -4,7 +4,8 @@
  * and real workspaces refuse to import it. Outcomes here are invented and are not facts.
  */
 import * as A from '../domain/actions';
-import { emptyDB, type DecisionDB } from '../domain/schema';
+import { emptyDB } from '../domain/constants';
+import type { DecisionDB } from '../domain/schema';
 import { addDays, localDate, type Ctx } from '../domain/util';
 
 function mulberry32(seed: number) {
@@ -86,14 +87,15 @@ export function buildSampleDB(real: Ctx): DecisionDB {
   [db, d1] = A.createDecision(db, {
     title: '[예시] 교대 인근에서 버스로 통학',
     question: '이번 학기 통학 방법을 무엇으로 할 것인가?',
+    context: '집에서 학교까지 약 18km. 1교시 수업이 주 3회 있고, 저녁에는 학원 아르바이트가 있다.',
     criteria: [
       { id: 'c-time', name: '통학 시간', weight: 4 },
       { id: 'c-cost', name: '비용', weight: 3 },
       { id: 'c-fatigue', name: '피로도', weight: 3 },
     ],
     options: [
-      { id: 'o-bus', label: '버스 통학', pros: '저렴, 이동 중 독서', cons: '배차 간격', cost: '월 5.5만원', risk: '출퇴근 혼잡', scores: { 'c-time': 3, 'c-cost': 5, 'c-fatigue': 3 } },
-      { id: 'o-room', label: '학교 앞 자취', pros: '시간 절약', cons: '월세', cost: '월 45만원', risk: '계약 기간', scores: { 'c-time': 5, 'c-cost': 1, 'c-fatigue': 5 } },
+      { id: 'o-bus', label: '버스 통학', pros: '저렴, 이동 중 독서', cons: '배차 간격', cost: '월 5.5만원', risk: '출퇴근 혼잡', expectedEffect: '생활비를 아껴 저축을 이어 갈 수 있다', scores: { 'c-time': 3, 'c-cost': 5, 'c-fatigue': 3 } },
+      { id: 'o-room', label: '학교 앞 자취', pros: '시간 절약', cons: '월세', cost: '월 45만원', risk: '계약 기간', expectedEffect: '하루 1시간 반을 공부나 휴식에 쓸 수 있다', scores: { 'c-time': 5, 'c-cost': 1, 'c-fatigue': 5 } },
       { id: 'o-car', label: '자가용', pros: '자유로움', cons: '주차', cost: '월 25만원', risk: '사고', scores: { 'c-time': 4, 'c-cost': 2, 'c-fatigue': 3 } },
     ],
     predictions: [
@@ -114,14 +116,34 @@ export function buildSampleDB(real: Ctx): DecisionDB {
   at(day(-5));
   [db] = A.createDecision(db, {
     title: '[예시] 여름방학: 인턴십 vs 계절학기',
+    question: '이번 여름방학 8주를 어떻게 보낼까?',
+    context: '3학년 1학기를 마치면 졸업까지 18학점이 남는다. 하반기 공채를 준비하려면 경력 한 줄이 필요하다는 조언을 들었고, 계절학기를 들으면 4학년 2학기에 여유가 생긴다.',
     criteria: [
       { id: 'c-career', name: '경력', weight: 5 },
       { id: 'c-grad', name: '졸업 일정', weight: 3 },
       { id: 'c-rest', name: '휴식', weight: 2 },
     ],
     options: [
-      { label: '인턴십', scores: { 'c-career': 5, 'c-grad': 2, 'c-rest': 2 } },
-      { label: '계절학기', scores: { 'c-career': 2, 'c-grad': 5, 'c-rest': 3 } },
+      {
+        label: '인턴십',
+        description: '지역 IT 회사 8주 인턴 (합격 통보 받음)',
+        pros: '실무 경력과 추천서를 얻는다',
+        cons: '계절학기로 학점을 채울 수 없다',
+        cost: '교통비 월 10만원 (급여 있음)',
+        risk: '업무가 단순 반복일 수도 있다',
+        expectedEffect: '하반기 공채 이력서에 경력 한 줄이 생긴다',
+        scores: { 'c-career': 5, 'c-grad': 2, 'c-rest': 2 },
+      },
+      {
+        label: '계절학기',
+        description: '전공 선택 2과목',
+        pros: '최대 6학점을 미리 채운다',
+        cons: '방학에 쉬는 시간이 거의 없다',
+        cost: '수강료 약 60만원',
+        risk: '짧은 기간에 성적 부담이 크다',
+        expectedEffect: '4학년 2학기 시간표가 여유로워진다',
+        scores: { 'c-career': 2, 'c-grad': 5, 'c-rest': 3 },
+      },
     ],
     predictions: [{ metric: '방학 후 만족도', kind: 'scale', expected: 8 }],
     reviewIntervalDays: 30,
@@ -140,10 +162,12 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     outcome?: 'yes' | 'no' | 'annulled' | 'ambiguous';
     cancel?: string;
     rationale?: string;
+    counter?: string;
+    criteria?: string;
   };
   const specs: Spec[] = [
     // resolved: confident and right
-    { s: '이번 달 책 4권을 완독한다', domain: 'personal', created: -380, horizon: 30, p: [0.75, 0.85], outcome: 'yes', rationale: '출퇴근 독서 시간이 하루 40분 있다' },
+    { s: '이번 달 책 4권을 완독한다', domain: 'personal', created: -380, horizon: 30, p: [0.75, 0.85], outcome: 'yes', rationale: '출퇴근 독서 시간이 하루 40분 있다', counter: '시험 기간과 겹치면 독서 시간이 줄어든다' },
     { s: '여행 당일 제주행 항공편이 결항되지 않는다', domain: 'climate', created: -350, horizon: 40, p: [0.9], outcome: 'yes' },
     { s: '동네 단골 카페 아메리카노 가격이 연내 오른다', domain: 'economy', created: -400, horizon: 200, p: [0.75, 0.8], outcome: 'yes', rationale: '원두 가격 상승 뉴스, 주변 카페들 인상' },
     { s: '기숙사 1지망 호실에 배정된다', domain: 'personal', created: -320, horizon: 25, p: [0.25, 0.2], outcome: 'no', rationale: '1지망 경쟁률이 작년 3:1' },
@@ -152,7 +176,7 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     // resolved: confident and wrong
     { s: '처음 지원한 동아리 면접에 합격한다', domain: 'society', created: -390, horizon: 20, p: [0.85], outcome: 'no', rationale: '선배 추천을 받았다' },
     { s: '석 달 연속 생활비를 월 80만원 이하로 유지한다', domain: 'economy', created: -360, horizon: 95, p: [0.75, 0.7], outcome: 'no' },
-    { s: '하프마라톤을 2시간 안에 완주한다', domain: 'personal', created: -250, horizon: 90, p: [0.8, 0.85], outcome: 'no', rationale: '연습 기록 1시간 54분' },
+    { s: '하프마라톤을 2시간 안에 완주한다', domain: 'personal', created: -250, horizon: 90, p: [0.8, 0.85], outcome: 'no', rationale: '연습 기록 1시간 54분', counter: '대회 코스는 연습 코스와 다르다' },
     { s: '쓰던 노트북을 중고로 40만원 이상에 판다', domain: 'economy', created: -210, horizon: 30, p: [0.7], outcome: 'no' },
     // resolved: uncertain calls
     { s: '신작 스마트폰이 출시 첫 주에 품절된다', domain: 'science_tech', created: -340, horizon: 30, p: [0.55], outcome: 'yes' },
@@ -168,13 +192,13 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     { s: '학교 앞 신규 버스 노선이 연내 개통된다', domain: 'society', created: -420, horizon: 300, p: [0.6], outcome: 'annulled' },
     { s: '연말 공연 티켓 예매에 성공한다', domain: 'personal', created: -100, horizon: 40, p: [0.5], cancel: '공연이 취소되어 예측을 철회' },
     // open: long-game bets
-    { s: '졸업 전까지 정보처리기사 자격증을 딴다', domain: 'personal', created: -150, horizon: 540, p: [0.6, 0.7] },
+    { s: '졸업 전까지 정보처리기사 자격증을 딴다', domain: 'personal', created: -150, horizon: 540, p: [0.6, 0.7], rationale: '필기 기출 3회분 평균 72점', counter: '실기는 합격률이 낮고 졸업 학기에 시간이 부족하다' },
     { s: '2년 안에 부모님 집에서 독립한다', domain: 'real_estate', created: -90, horizon: 700, p: [0.45] },
-    { s: '내년 여름까지 1,000만원을 모은다', domain: 'economy', created: -200, horizon: 400, p: [0.5, 0.4] },
+    { s: '내년 여름까지 1,000만원을 모은다', domain: 'economy', created: -200, horizon: 400, p: [0.5, 0.4], rationale: '현재 420만원, 매달 45만원 저축 중', counter: '방학 아르바이트를 못 하면 목표에 못 미친다' },
     { s: '사이드 프로젝트 앱을 6개월 안에 출시한다', domain: 'science_tech', created: -60, horizon: 180, p: [0.4, 0.35] },
     { s: '영어 단어 하루 30개 습관을 100일 이어간다', domain: 'personal', created: -40, horizon: 100, p: [0.5, 0.6] },
-    { s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', created: -12, horizon: 18, p: [0.55] },
-    { s: '이번 학기 평점이 4.0 이상이다', domain: 'personal', created: -30, horizon: 70, p: [0.55, 0.65, 0.6], rationale: '중간고사 결과가 좋았다. 다만 기말 과제가 많다' },
+    { s: '이번 겨울 첫눈이 12월 셋째 주 안에 내린다', domain: 'climate', created: -12, horizon: 18, p: [0.55], rationale: '최근 5년 중 3년은 셋째 주 안에 첫눈', counter: '올겨울은 평년보다 따뜻하다는 장기 예보' },
+    { s: '이번 학기 평점이 4.0 이상이다', domain: 'personal', created: -30, horizon: 70, p: [0.55, 0.65, 0.6], criteria: '학기 성적 발표일에 포털에 표시된 학기 평점 (4.5 만점) 기준', rationale: '중간고사 평균 4.2. 출석과 과제 점수도 만점', counter: '기말 비중이 40%이고 팀 과제 2개가 남아 있다' },
     // open but past its deadline: shows up under "판정할 차례"
     { s: '한 달 동안 운동을 12회 이상 기록한다', domain: 'personal', created: -32, horizon: 30, p: [0.7] },
   ];
@@ -186,9 +210,10 @@ export function buildSampleDB(real: Ctx): DecisionDB {
       statement: `[예시] ${x.s}`,
       domain: x.domain,
       resolveBy: day(x.created + x.horizon),
-      resolutionCriteria: '가상 판정 기준 (데모용)',
+      resolutionCriteria: x.criteria ?? '가상 판정 기준 (데모용)',
       resolutionSource: '데모 데이터 (실제 출처 없음)',
       rationale: x.rationale ?? '',
+      counterArguments: x.counter ?? '',
       probability: x.p[0]!,
     }, ctx);
     ids.set(x.s, f.id);

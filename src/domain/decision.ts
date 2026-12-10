@@ -1,4 +1,5 @@
-import { USER, type Author, type Criterion, type Decision, type DecisionOption, type Prediction } from './schema';
+import { USER } from './constants';
+import type { Author, Criterion, Decision, DecisionOption, Prediction } from './schema';
 import { computeDecisionLock } from './integrity';
 import { addDays, DomainError, localDate, type Ctx } from './util';
 

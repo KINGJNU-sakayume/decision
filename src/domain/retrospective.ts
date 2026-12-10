@@ -1,4 +1,5 @@
-import { USER, type Author, type Counterfactual, type Retrospective, type RetroOption } from './schema';
+import { USER } from './constants';
+import type { Author, Counterfactual, Retrospective, RetroOption } from './schema';
 import { DomainError, type Ctx } from './util';
 
 /**

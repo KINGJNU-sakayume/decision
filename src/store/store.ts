@@ -6,10 +6,10 @@
  */
 import { createStore, del, get, set, update } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import { DecisionDB as DBSchema, emptyDB, type DecisionDB, type Workspace } from '../domain/schema';
+import type { DecisionDB, Workspace } from '../domain/schema';
+import { emptyDB } from '../domain/constants';
 import { verifyDB, type IntegrityIssue } from '../domain/integrity';
 import { defaultCtx, type Ctx } from '../domain/util';
-import { buildSampleDB } from '../demo/sample';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, applyTheme, type Settings } from './settings';
 
 export interface State {
@@ -106,13 +106,18 @@ export class Store {
 
   private async read(ws: Workspace) {
     try {
+      // zod is not in the entry bundle: fetch the schema while IndexedDB is read
+      const schema = import('../domain/schema');
       const raw = await get(dbKey(ws), idb);
       let db: DecisionDB;
       if (raw === undefined) {
-        db = ws === 'demo' ? buildSampleDB(this.ctx) : emptyDB(ws, this.ctx.now());
-        if (ws === 'demo') await set(dbKey(ws), db, idb);
+        if (ws === 'demo') {
+          const { buildSampleDB } = await import('../demo/sample');
+          db = buildSampleDB(this.ctx);
+          await set(dbKey(ws), db, idb);
+        } else db = emptyDB(ws, this.ctx.now());
       } else {
-        const parsed = DBSchema.safeParse(raw);
+        const parsed = (await schema).DecisionDB.safeParse(raw);
         if (!parsed.success) {
           this.setState({
             status: 'error',

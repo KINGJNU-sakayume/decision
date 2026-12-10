@@ -65,3 +65,42 @@ describe('two tabs on the same workspace', () => {
     expect(fresh.s.getState().db.forecasts).toHaveLength(5);
   });
 });
+
+describe('loading (schema and demo data are fetched lazily)', () => {
+  it('validates stored data with the lazily loaded schema and fills defaults', async () => {
+    const { createStore, set } = await import('idb-keyval');
+    const idb = createStore('decision', 'documents');
+    const a = tab();
+    await a.s.load('real');
+    a.s.create((db, c) => createForecast(db, input('kept'), c));
+    await a.s.flush();
+    const stored = structuredClone(a.s.getState().db) as unknown as { forecasts: Record<string, unknown>[] };
+    delete stored.forecasts[0]!.counterArguments; // older record without a newer optional field
+    await set('db:real', stored, idb);
+
+    const b = tab();
+    await b.s.load('real');
+    expect(b.s.getState().status).toBe('ready');
+    expect(b.s.getState().db.forecasts[0]!.counterArguments).toBe('');
+  });
+
+  it('reports invalid stored data instead of loading it', async () => {
+    const { createStore, set } = await import('idb-keyval');
+    await set('db:real', { schemaVersion: 1, forecasts: 'nope' }, createStore('decision', 'documents'));
+    const b = tab();
+    await b.s.load('real');
+    expect(b.s.getState().status).toBe('error');
+    expect(b.s.getState().loadError).toMatch(/forecasts/);
+  });
+
+  it('builds the demo workspace on first open', async () => {
+    const { createStore, del } = await import('idb-keyval');
+    await del('db:demo', createStore('decision', 'documents'));
+    const b = tab();
+    await b.s.load('demo');
+    const db = b.s.getState().db;
+    expect(b.s.getState().status).toBe('ready');
+    expect(db.forecasts.length).toBeGreaterThan(10);
+    expect(db.forecasts.every((f) => f.isSample)).toBe(true);
+  });
+});

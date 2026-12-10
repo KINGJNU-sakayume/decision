@@ -7,19 +7,31 @@ import { ForecastNew } from './Forecasts';
 import { ForecastDetail } from './ForecastDetail';
 import { Insights } from './Insights';
 import { Overview } from './Overview';
+import { ForecastList } from './Forecasts';
+import { DecisionDetail } from './DecisionDetail';
+import { Layout } from '../ui/Layout';
 
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/" element={<Overview />} />
-        <Route path="/forecasts/new" element={<ForecastNew />} />
-        <Route path="/forecasts/:id" element={<ForecastDetail />} />
-        <Route path="/insights" element={<Insights />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Overview />} />
+          <Route path="/forecasts" element={<ForecastList />} />
+          <Route path="/forecasts/new" element={<ForecastNew />} />
+          <Route path="/forecasts/:id" element={<ForecastDetail />} />
+          <Route path="/decisions/:id" element={<DecisionDetail />} />
+          <Route path="/insights" element={<Insights />} />
+        </Route>
       </Routes>
     </MemoryRouter>,
   );
 }
+
+const mk = async (statement: string, domain: string) => {
+  const { createForecast } = await import('../domain/actions');
+  return store.create((db, ctx) => createForecast(db, { statement, domain, resolveBy: '2099-01-01', resolutionCriteria: 'c', probability: 0.6 }, ctx));
+};
 
 beforeEach(async () => {
   localStorage.clear();
@@ -94,8 +106,8 @@ describe('forecast forms and sheets', () => {
   });
 });
 
-describe('overview', () => {
-  it('the + button fans out the three ways to add', async () => {
+describe('top bar', () => {
+  it('the + button in the header fans out the three ways to add', async () => {
     const user = userEvent.setup();
     const { createForecast } = await import('../domain/actions');
     store.create((db, ctx) => createForecast(db, { statement: 's', domain: 'economy', resolveBy: '2099-01-01', resolutionCriteria: 'c', probability: 0.6 }, ctx));
@@ -105,6 +117,74 @@ describe('overview', () => {
     expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining('새 예측'), expect.stringContaining('새 의사결정'), expect.stringContaining('과거 결정 기록')]);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('domain chips filter the forecast list through the URL', async () => {
+    const user = userEvent.setup();
+    await mk('경제 예측', 'economy');
+    await mk('개인 예측', 'personal');
+    renderAt('/forecasts');
+    expect(screen.getByText('경제 예측')).toBeInTheDocument();
+    expect(screen.getByText('개인 예측')).toBeInTheDocument();
+    const chips = within(screen.getByRole('group', { name: '분야' }));
+    await user.click(chips.getByRole('button', { name: /경제/ }));
+    expect(chips.getByRole('button', { name: /경제/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('경제 예측')).toBeInTheDocument();
+    expect(screen.queryByText('개인 예측')).not.toBeInTheDocument();
+    await user.click(chips.getByRole('button', { name: /전체/ }));
+    expect(screen.getByText('개인 예측')).toBeInTheDocument();
+  });
+
+  it('record search opens the matching record', async () => {
+    const user = userEvent.setup();
+    await mk('토익 850점 이상', 'personal');
+    await mk('금리 인하', 'economy');
+    renderAt('/');
+    const box = screen.getByRole('combobox', { name: '기록 검색' });
+    await user.type(box, '토익');
+    const options = within(screen.getByRole('listbox')).getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('토익 850점 이상');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: '토익 850점 이상', level: 1 })).toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: '기록 검색' }), '없는말');
+    expect(screen.getByText('일치하는 기록이 없습니다')).toBeInTheDocument();
+  });
+});
+
+describe('background section', () => {
+  it('shows what was written per option, hides empty fields, marks the chosen option', async () => {
+    const { createDecision, decide } = await import('../domain/actions');
+    const d = store.create((db, ctx) =>
+      createDecision(db, {
+        title: '여름방학',
+        question: '방학 8주를 어떻게 보낼까?',
+        options: [
+          { id: 'o1', label: '인턴십', pros: '실무 경력', cost: '교통비 월 10만원' },
+          { id: 'o2', label: '계절학기', cons: '휴식 없음' },
+          { id: 'o3', label: '여행' },
+        ],
+      }, ctx),
+    );
+    const { unmount } = renderAt(`/decisions/${d.id}`);
+    const bg = within(screen.getByRole('heading', { name: '배경 지식' }).closest('section')!);
+    expect(bg.getByText('방학 8주를 어떻게 보낼까?')).toBeInTheDocument();
+    expect(bg.getByRole('heading', { name: '인턴십을(를) 하면' })).toBeInTheDocument();
+    expect(bg.getByRole('heading', { name: '계절학기을(를) 하면' })).toBeInTheDocument();
+    // an option with nothing written gets no card
+    expect(bg.queryByRole('heading', { name: '여행을(를) 하면' })).not.toBeInTheDocument();
+    const intern = within(bg.getByRole('heading', { name: '인턴십을(를) 하면' }).closest('div.rounded-2xl') as HTMLElement);
+    expect(intern.getByText('장점')).toBeInTheDocument();
+    expect(intern.getByText('교통비 월 10만원')).toBeInTheDocument();
+    expect(intern.queryByText('단점')).not.toBeInTheDocument();
+    expect(bg.queryByText('선택함')).not.toBeInTheDocument();
+    unmount();
+
+    store.apply((db, ctx) => decide(db, d.id, { chosenOptionId: 'o2' }, ctx));
+    renderAt(`/decisions/${d.id}`);
+    const bg2 = within(screen.getByRole('heading', { name: '배경 지식' }).closest('section')!);
+    const chosen = within(bg2.getByRole('heading', { name: '계절학기을(를) 하면' }).parentElement!);
+    expect(chosen.getByText('선택함')).toBeInTheDocument();
   });
 });
 

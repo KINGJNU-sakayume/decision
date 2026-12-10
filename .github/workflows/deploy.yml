@@ -45,6 +45,8 @@ jobs:
       - run: pnpm e2e
         env:
           CI: 'true'
+      # e2e built dist/ above; fail if first-load JS grows past the budget
+      - run: pnpm size
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

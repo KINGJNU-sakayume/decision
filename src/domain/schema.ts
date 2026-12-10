@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { SCHEMA_VERSION } from './constants';
+
+export { SCHEMA_VERSION, USER, FORECAST_DOMAINS, emptyDB } from './constants';
 
 /**
  * Single source of truth for the Decision data document.
@@ -6,7 +9,6 @@ import { z } from 'zod';
  * `pnpm schema` turns DecisionDB into public/decision.schema.json for LLMs and Life Hub.
  */
 
-export const SCHEMA_VERSION = 1 as const;
 
 const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 export const DateStr = z.string().regex(dateRe, 'YYYY-MM-DD');
@@ -21,7 +23,6 @@ export const Author = z.object({
   importedAt: DateTimeStr.optional(),
 });
 export type Author = z.infer<typeof Author>;
-export const USER: Author = { kind: 'user' };
 
 const Base = {
   id: Id,
@@ -63,17 +64,6 @@ export type Resolution = z.infer<typeof Resolution>;
 
 export const Clarification = z.object({ id: Id, at: DateTimeStr, text: Text, author: Author });
 
-export const FORECAST_DOMAINS = [
-  'politics',
-  'economy',
-  'climate',
-  'society',
-  'science_tech',
-  'stocks',
-  'real_estate',
-  'personal',
-  'other',
-] as const;
 
 export const Forecast = z.object({
   ...Base,
@@ -270,20 +260,6 @@ export const DecisionDB = z.object({
 });
 export type DecisionDB = z.infer<typeof DecisionDB>;
 
-export function emptyDB(workspace: Workspace, now: string): DecisionDB {
-  return {
-    app: 'decision',
-    schemaVersion: SCHEMA_VERSION,
-    workspace,
-    createdAt: now,
-    updatedAt: now,
-    retrospectives: [],
-    decisions: [],
-    forecasts: [],
-    reviews: [],
-    events: [],
-  };
-}
 
 /** Response format we ask LLMs to return in the manual review workflow. */
 export const LlmReviewResponse = StructuredReview.extend({

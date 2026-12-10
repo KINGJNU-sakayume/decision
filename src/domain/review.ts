@@ -1,4 +1,5 @@
-import { USER, type Author, type Review, type StructuredReview, type TargetType } from './schema';
+import { USER } from './constants';
+import type { Author, Review, StructuredReview, TargetType } from './schema';
 import { DomainError, type Ctx } from './util';
 
 export interface ReviewInput {

@@ -99,7 +99,7 @@ function MomentCard({ m, kind, onReview, lesson }: { m: Moment; kind: 'best' | '
   return (
     <article className="relative flex w-[290px] shrink-0 flex-col rounded-2xl bg-surface p-4 shadow-card md:w-auto">
       <div className="mb-2 flex items-center gap-2">
-        <span className={cx('flex h-7 w-7 items-center justify-center rounded-full', kind === 'best' ? 'bg-[#ffcc00]/25 text-[#a07800]' : 'bg-bad/12 text-bad')}><Icon size={15} aria-hidden /></span>
+        <Icon size={18} strokeWidth={2.4} aria-hidden className={kind === 'best' ? 'text-[var(--gold)]' : 'text-bad'} />
         <span className="text-[12px] text-ink-2">{domainLabel(t, f.domain)} · <span className="tnum">{f.resolution!.resolvedAt.slice(0, 10)}</span></span>
       </div>
       <Link to={`/forecasts/${f.id}`} className="line-clamp-3 text-[15px] leading-snug font-semibold after:absolute after:inset-0">{f.statement}</Link>
@@ -341,7 +341,7 @@ export function Insights() {
             <ul className="overflow-hidden rounded-2xl bg-surface shadow-card">
               {gaps.map((g) => (
                 <li key={`${g.decisionId}-${g.metric}`} className="relative flex items-center gap-3 px-4 py-3.5 after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-line last:after:hidden">
-                  <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[7px] bg-[#34c759] text-white"><Scale size={16} aria-hidden /></span>
+                  <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center text-good-fill"><Scale size={20} strokeWidth={2.4} aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <Link to={`/decisions/${g.decisionId}`} className="text-[15px] font-medium after:absolute after:inset-0">{g.metric}</Link>
                     <div className="truncate text-[12px] text-ink-2">{g.decisionTitle}</div>

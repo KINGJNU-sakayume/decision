@@ -8,13 +8,15 @@ import { fmtPct, fmtValue } from '../i18n/format';
 import { useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
 import { MiniLine } from '../ui/charts/MiniLine';
-import { BasicsSheet, CheckInSheet, CloseSheet, CriteriaSheet, DecideSheet, Matrix, OptionsSheet, PredictionsSheet, ScoreBars } from '../ui/decisionSheets';
+import { BasicsSheet, CheckInSheet, CloseSheet, CriteriaSheet, DecideSheet, Matrix, OptionsSheet, PredictionsSheet } from '../ui/decisionSheets';
+import { DecisionBackground } from '../ui/Background';
 import { useAction, useDB, useSheets, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Sheet } from '../ui/Sheet';
 import { Badge, Button, cx, EmptyState, ErrorText, KV, LinkButton, Notice, PageHeader, SampleBadge } from '../ui/ui';
+import { criteriaSummary, OptionOdds } from './cards';
 import { DecisionStatus } from './common';
 
 type SheetKey = 'basics' | 'options' | 'criteria' | 'predictions' | 'decide' | 'checkin' | 'close' | 'matrix' | 'checkins' | 'reviews' | 'llm';
@@ -125,7 +127,6 @@ export function DecisionDetail() {
           <span className="flex flex-wrap items-center gap-2">
             <DecisionStatus d={d} />
             <SampleBadge show={d.isSample} />
-            {d.question && <span>{d.question}</span>}
           </span>
         }
         actions={
@@ -155,12 +156,9 @@ export function DecisionDetail() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           {draft ? (
-            <section className="rounded-2xl bg-surface p-5 shadow-card">
-              <div className="mb-4 flex items-baseline justify-between gap-2">
-                <h2 className="text-[17px] font-semibold">{t('dc.scoreboard')}</h2>
-                <span className="text-[13px] text-ink-2">{t('dc.weightedHint')}</span>
-              </div>
-              <ScoreBars d={d} />
+            <section className="rounded-2xl bg-surface p-5 shadow-card md:p-6">
+              <h2 className="mb-3 text-[17px] font-bold">{t('dc.scoreboard')}</h2>
+              <OptionOdds d={d} footer={criteriaSummary(t, d)} />
               <Button variant="filled" size="lg" className="mt-5 w-full" disabled={named.length === 0} onClick={() => sheets.show('decide')}>
                 <Lock size={18} /> {t('dc.decide')}
               </Button>
@@ -187,7 +185,6 @@ export function DecisionDetail() {
               {d.status === 'closed' && d.closingNote && <p className="mt-4 rounded-[10px] bg-fill p-3 text-[15px] whitespace-pre-wrap">{d.closingNote}</p>}
             </section>
           )}
-          {d.context && <p className="px-1 text-[15px] leading-relaxed whitespace-pre-wrap text-ink-2">{d.context}</p>}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -215,6 +212,10 @@ export function DecisionDetail() {
             />
           </InsetList>
         </div>
+      </div>
+
+      <div className="mt-12">
+        <DecisionBackground d={d} onEditOptions={draft ? () => sheets.show('options') : undefined} onEditBasics={() => sheets.show('basics')} />
       </div>
 
       <BasicsSheet d={d} open={sheets.is('basics')} onClose={sheets.close} />

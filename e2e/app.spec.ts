@@ -71,7 +71,7 @@ test('cover image shows on the overview card and never on the detail page', asyn
   await expect(page.locator(`img[src="${url}"]`).first()).toBeVisible();
 });
 
-test('overview + button fans out three ways to add', async ({ page }) => {
+test('header + button fans out three ways to add', async ({ page }) => {
   await fresh(page);
   await page.getByRole('button', { name: '빠른 등록' }).click();
   const items = page.getByRole('menu').getByRole('menuitem');
@@ -176,4 +176,53 @@ test('menu labels switch between Korean, English and both', async ({ page }) => 
   await page.getByRole('radio', { name: '병기' }).click();
   await expect(nav.getByText('Forecasts')).toBeVisible();
   await expect(nav.getByText('예측', { exact: true })).toBeVisible();
+});
+
+test('demo workspace: top nav, domain chips, featured carousel, record search, background section', async ({ page }) => {
+  await fresh(page);
+  await page.goto('./#/settings');
+  await page.getByRole('radio', { name: '가상 데이터 (데모)' }).click();
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
+
+  // top nav (no sidebar): menu items + gear for settings
+  const nav = page.getByRole('navigation', { name: 'main' });
+  await nav.getByRole('link', { name: 'Overview' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+
+  // featured carousel pages with ‹ ›
+  const carousel = page.locator('[aria-roledescription="carousel"]');
+  await expect(carousel.getByText(/^1 \/ \d$/)).toBeVisible();
+  await carousel.getByRole('button', { name: '다음' }).click();
+  await expect(carousel.getByText(/^2 \/ \d$/)).toBeVisible();
+
+  // domain chips filter through the URL
+  const chips = page.getByRole('group', { name: '분야' });
+  await chips.getByRole('button', { name: /기후/ }).click();
+  await expect(page).toHaveURL(/d=climate/);
+  await page.getByRole('navigation', { name: 'main' }).getByRole('link', { name: 'Forecasts' }).click();
+  await chips.getByRole('button', { name: /기후/ }).click();
+  await expect(page.getByRole('link', { name: /첫눈/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /토익/ })).toHaveCount(0);
+
+  // record search → decision detail → background section, labels not colour-coded
+  const search = page.getByRole('combobox', { name: '기록 검색' });
+  await search.fill('여름방학');
+  await page.getByRole('option', { name: /여름방학/ }).click();
+  await expect(page.getByRole('heading', { name: /여름방학/, level: 1 })).toBeVisible();
+  const bg = page.locator('section').filter({ has: page.getByRole('heading', { name: '배경 지식' }) });
+  await expect(bg.getByText('이번 여름방학 8주를 어떻게 보낼까?')).toBeVisible();
+  await expect(bg.getByRole('heading', { name: '인턴십을(를) 하면' })).toBeVisible();
+  await expect(bg.getByRole('heading', { name: '계절학기을(를) 하면' })).toBeVisible();
+  await expect(bg.getByText('수강료 약 60만원')).toBeVisible();
+
+  // forecast detail: rules + timeline instead of the old "원문" sheet
+  await search.fill('평점');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: /평점/, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '판정 규칙' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '타임라인' })).toBeVisible();
+
+  // gear opens settings
+  await page.getByRole('link', { name: '설정' }).click();
+  await expect(page).toHaveURL(/#\/settings/);
 });

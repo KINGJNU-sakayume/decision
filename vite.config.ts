@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { visualizer } from 'rollup-plugin-visualizer';
 
 // GitHub Pages serves the site from /<repo>/. Override with BASE_PATH for other hosts.
 const base = process.env.BASE_PATH ?? '/decision/';
@@ -31,10 +32,20 @@ export default defineConfig({
         ],
       },
     }),
+    // `ANALYZE=1 pnpm build` writes a bundle treemap to dist/stats.html
+    !!process.env.ANALYZE && visualizer({ filename: process.env.ANALYZE_OUT ?? 'dist/stats.html', template: process.env.ANALYZE_OUT ? 'raw-data' : 'treemap', gzipSize: true }),
   ],
   build: {
-    // routes are lazy-loaded; the entry chunk is react + react-dom + router + zod + the store
-    chunkSizeWarningLimit: 700,
+    // routes, sheets, export code, zod and the demo data are lazy-loaded.
+    // react + router live in their own chunk so it stays cached between deploys.
+    chunkSizeWarningLimit: 400,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/.test(id)) return 'vendor';
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

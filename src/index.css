@@ -101,6 +101,46 @@
   --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
+/* Domain colours for line icons (no background): darker in light mode, lighter in dark mode. */
+:root {
+  --d-politics: #3634a3;
+  --d-economy: #0071a4;
+  --d-climate: #248a3d;
+  --d-society: #c93400;
+  --d-science_tech: #0a7aff;
+  --d-stocks: #d30f45;
+  --d-real_estate: #7f6545;
+  --d-personal: #8944ab;
+  --d-other: #636366;
+  --gold: #a07800;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+  --d-politics: #7d7aff;
+  --d-economy: #5ac8e0;
+  --d-climate: #30d158;
+  --d-society: #ffb340;
+  --d-science_tech: #64d2ff;
+  --d-stocks: #ff6482;
+  --d-real_estate: #c8a882;
+  --d-personal: #da8fff;
+  --d-other: #98989d;
+  --gold: #ffd60a;
+  }
+}
+:root[data-theme="dark"] {
+  --d-politics: #7d7aff;
+  --d-economy: #5ac8e0;
+  --d-climate: #30d158;
+  --d-society: #ffb340;
+  --d-science_tech: #64d2ff;
+  --d-stocks: #ff6482;
+  --d-real_estate: #c8a882;
+  --d-personal: #da8fff;
+  --d-other: #98989d;
+  --gold: #ffd60a;
+}
+
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;

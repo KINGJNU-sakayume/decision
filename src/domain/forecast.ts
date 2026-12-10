@@ -1,4 +1,5 @@
-import { USER, type Author, type Forecast, type Outcome } from './schema';
+import { USER } from './constants';
+import type { Author, Forecast, Outcome } from './schema';
 import { cancelHash, computeLockHash, lastHash, resolutionHash, revisionHash } from './integrity';
 import { DomainError, localDate, type Ctx } from './util';
 

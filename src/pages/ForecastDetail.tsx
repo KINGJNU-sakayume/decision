@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { Ban, CircleCheck, Ellipsis, Flag, History, Image, Lock, MessageSquareText, NotebookPen, Pencil, Sparkles, TriangleAlert } from 'lucide-react';
+import { Ban, CircleCheck, Ellipsis, Flag, History, Image, MessageSquareText, NotebookPen, Pencil, Sparkles, TriangleAlert } from 'lucide-react';
 import { currentProbability, forecastStatus, initialProbability } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
 import { probabilityAt } from '../domain/scoring';
@@ -7,7 +7,8 @@ import { fmtDateTime, fmtPct } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { useStore } from '../store/store';
 import { ProbabilityTimeline } from '../ui/charts/ProbabilityTimeline';
-import { CancelSheet, ClarificationsSheet, ClarifySheet, CoverSheet, HistorySheet, OriginalSheet, PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
+import { CancelSheet, ClarificationsSheet, ClarifySheet, CoverSheet, HistorySheet, PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
+import { ForecastBackground } from '../ui/Background';
 import { useDB, useSheets, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
@@ -15,7 +16,7 @@ import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader, SampleBadge } from '../ui/ui';
 import { deadlineText, StatusBadge } from './common';
 
-type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'history' | 'original' | 'reviews' | 'llm' | 'postmortem';
+type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'history' | 'reviews' | 'llm' | 'postmortem';
 
 export function ForecastDetail() {
   const { id = '' } = useParams();
@@ -42,7 +43,6 @@ export function ForecastDetail() {
       <PageHeader
         size="detail"
         back={{ to: '/forecasts', label: t('fc.title') }}
-        compactTitle={f.statement}
         title={f.statement}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -120,7 +120,6 @@ export function ForecastDetail() {
         <div className="flex min-w-0 flex-col gap-6">
           <InsetList>
             <ListRow onClick={() => sheets.show('history')} chevron icon={<RowIcon color="#007aff"><History size={17} /></RowIcon>} label={t('fc.history')} value={t('fc.revisionsN', { n: f.revisions.length - 1 })} />
-            <ListRow onClick={() => sheets.show('original')} chevron icon={<RowIcon color="#8e8e93"><Lock size={16} /></RowIcon>} label={t('fc.originalRow')} />
             <ListRow onClick={() => sheets.show('clarifications')} chevron icon={<RowIcon color="#ff9500"><MessageSquareText size={16} /></RowIcon>} label={t('fc.clarify')} value={String(f.clarifications.length)} />
             <ListRow
               onClick={() => sheets.show('reviews')}
@@ -135,6 +134,10 @@ export function ForecastDetail() {
         </div>
       </div>
 
+      <div className="mt-12">
+        <ForecastBackground f={f} all={db.forecasts} today={today} />
+      </div>
+
       <ReviseSheet f={f} open={sheets.is('revise')} onClose={sheets.close} />
       <ResolveSheet f={f} open={sheets.is('resolve')} onClose={sheets.close} />
       <ClarifySheet f={f} open={sheets.is('clarify')} onClose={sheets.close} />
@@ -142,7 +145,6 @@ export function ForecastDetail() {
       <CancelSheet f={f} open={sheets.is('cancel')} onClose={sheets.close} />
       <CoverSheet f={f} open={sheets.is('cover')} onClose={sheets.close} />
       <HistorySheet f={f} open={sheets.is('history')} onClose={sheets.close} />
-      <OriginalSheet f={f} open={sheets.is('original')} onClose={sheets.close} />
       <PostmortemSheet f={f} open={sheets.is('postmortem')} onClose={sheets.close} />
       <ReviewsSheet open={sheets.is('reviews')} onClose={sheets.close} targetType="forecast" targetId={f.id} />
       <LlmReviewSheet open={sheets.is('llm')} onClose={sheets.close} targetType="forecast" targetId={f.id} />

@@ -12,7 +12,7 @@ import { Cover } from './Cover';
 import { useAction, useDB } from './hooks';
 import { Sheet, SheetGroup } from './Sheet';
 import { toast } from './Toast';
-import { AuthorBadge, Badge, cx, ErrorText, Field, Input, KV, Notice, ProbabilityInput, Segmented, TextArea } from './ui';
+import { AuthorBadge, Badge, cx, ErrorText, Field, Input, Notice, ProbabilityInput, Segmented, TextArea } from './ui';
 
 type Base = { f: Forecast; open: boolean; onClose: () => void };
 
@@ -201,30 +201,6 @@ export function HistorySheet({ f, open, onClose }: Base) {
         })}
       </ol>
       <p className="px-4 text-[12px] text-ink-2">{t('fc.historyHelp')}</p>
-    </Sheet>
-  );
-}
-
-/** Read-only: the locked statement, criteria, rationale. */
-export function OriginalSheet({ f, open, onClose }: Base) {
-  const t = useT();
-  return (
-    <Sheet open={open} onClose={onClose} title={t('fc.lockedFields')}>
-      <div className="rounded-xl bg-surface px-4">
-        <dl>
-          <KV k={t('fc.statement')}>{f.statement}</KV>
-          <KV k={t('fc.criteria')}>{f.resolutionCriteria}</KV>
-          <KV k={t('fc.source')}>{f.resolutionSource}</KV>
-          <KV k={t('fc.rationale')}>{f.rationale}</KV>
-          <KV k={t('fc.counter')}>{f.counterArguments}</KV>
-          <KV k={t('fc.resolveBy')}><span className="tnum">{f.resolveBy}</span></KV>
-          <KV k={t('common.createdAt')}><span className="tnum">{fmtDateTime(f.createdAt)}</span></KV>
-        </dl>
-      </div>
-      <div className="px-4 text-[12px] text-ink-2">
-        <div className="flex items-center gap-1"><Lock size={12} /> {t('fc.lockedHelp')}</div>
-        <div className="mt-1 font-mono break-all">{f.lockHash}</div>
-      </div>
     </Sheet>
   );
 }

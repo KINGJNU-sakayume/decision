@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import type { Author } from '../domain/schema';
@@ -79,37 +79,9 @@ export function SectionTitle({ children, action, id }: { children: ReactNode; ac
  * Large title header. When the title scrolls away, a compact translucent bar
  * with the same title (and back link) sticks to the top, like iOS navigation bars.
  */
-export function PageHeader({ title, subtitle, actions, back, compactTitle, size = 'large' }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { to: string; label: string }; compactTitle?: string; size?: 'large' | 'detail' }) {
-  const sentinel = useRef<HTMLDivElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setStuck(!e!.isIntersecting), { threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const small = compactTitle ?? (typeof title === 'string' ? title : '');
+export function PageHeader({ title, subtitle, actions, back, size = 'large' }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { to: string; label: string }; size?: 'large' | 'detail' }) {
   return (
     <>
-      <div
-        aria-hidden={!stuck}
-        className={cx(
-          'fixed inset-x-0 top-0 z-30 flex h-12 items-center gap-2 border-b border-chrome-line bg-chrome px-3 backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-200 md:left-[248px]',
-          stuck ? 'opacity-100' : 'pointer-events-none opacity-0',
-        )}
-      >
-        <div className="flex w-1/4 min-w-0 items-center">
-          {back && (
-            <Link to={back.to} tabIndex={stuck ? 0 : -1} className="flex min-w-0 items-center text-[17px] text-accent-ink">
-              <ChevronLeft size={24} strokeWidth={2.4} className="-ml-1 shrink-0" />
-              <span className="truncate">{back.label}</span>
-            </Link>
-          )}
-        </div>
-        <div className="min-w-0 flex-1 truncate text-center text-[17px] font-semibold">{small}</div>
-        <div className="w-1/4" />
-      </div>
       {back && (
         <Link to={back.to} className="-ml-1.5 mb-1 inline-flex items-center text-[17px] text-accent-ink hover:opacity-70">
           <ChevronLeft size={24} strokeWidth={2.4} />
@@ -123,7 +95,6 @@ export function PageHeader({ title, subtitle, actions, back, compactTitle, size 
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2 pt-1.5">{actions}</div>}
       </div>
-      <div ref={sentinel} className="-mt-6 mb-6 h-px" aria-hidden />
     </>
   );
 }

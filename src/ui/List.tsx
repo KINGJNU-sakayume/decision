@@ -14,10 +14,10 @@ export function InsetList({ title, footer, children, className }: { title?: Reac
   );
 }
 
-/** Coloured rounded-square icon, as in iOS Settings. */
+/** Row icon: a coloured line icon without a background (thick stroke). */
 export function RowIcon({ children, color }: { children: ReactNode; color: string }) {
   return (
-    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[7px] text-white" style={{ background: color }} aria-hidden>
+    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center [&>svg]:[stroke-width:2.4]" style={{ color }} aria-hidden>
       {children}
     </span>
   );

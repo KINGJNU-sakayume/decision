@@ -14,3 +14,11 @@ export const DOMAIN_STYLE: Record<string, { icon: LucideIcon; from: string; to: 
 };
 
 export const domainStyle = (d: string) => DOMAIN_STYLE[d] ?? DOMAIN_STYLE.other!;
+
+/** Domain line icon in the domain colour, no background (thicker stroke so it reads at small sizes). */
+export function DomainIcon({ domain, size = 22, className }: { domain: string; size?: number; className?: string }) {
+  const Icon = domainStyle(domain).icon;
+  return <Icon size={size} strokeWidth={2.4} className={className} style={{ color: domainColor(domain) }} aria-hidden />;
+}
+
+export const domainColor = (d: string) => `var(--d-${d in DOMAIN_STYLE ? d : 'other'})`;

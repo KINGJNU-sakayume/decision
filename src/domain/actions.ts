@@ -2,7 +2,8 @@
  * Document-level operations: DecisionDB → DecisionDB.
  * Every change appends an AuditEvent. In the demo workspace, new records are flagged isSample.
  */
-import { USER, type Author, type AuditEvent, type Decision, type DecisionDB, type Forecast, type Retrospective, type Review } from './schema';
+import { USER } from './constants';
+import type { Author, AuditEvent, Decision, DecisionDB, Forecast, Retrospective, Review } from './schema';
 import * as F from './forecast';
 import * as D from './decision';
 import * as R from './retrospective';

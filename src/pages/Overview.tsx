@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { ArrowRight, CircleCheck, History, NotebookPen, Scale, Settings as Gear, Sparkles, Target } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { ArrowRight, CircleCheck, History, NotebookPen, Scale, Sparkles, Target } from 'lucide-react';
 import { isReviewDue, predictionRows } from '../domain/decision';
-import { currentProbability, forecastStatus, initialProbability } from '../domain/forecast';
+import { currentProbability, forecastStatus } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
 import { probabilityAt } from '../domain/scoring';
 import type { Decision, Forecast } from '../domain/schema';
@@ -10,85 +10,28 @@ import { daysBetween, localDate } from '../domain/util';
 import { fmtPct, fmtValue } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
-import { ProbabilityTimeline } from '../ui/charts/ProbabilityTimeline';
-import { Gauge } from '../ui/charts/Gauge';
-import { ForecastSparkline } from '../ui/charts/Sparkline';
-import { Cover } from '../ui/Cover';
-import { CheckInSheet, ScoreBars } from '../ui/decisionSheets';
-import { exportBackupJSON } from '../ui/exportActions';
-import { PostmortemSheet, ResolveSheet, ReviseSheet } from '../ui/forecastSheets';
 import { useDB, useTitle, useToday } from '../ui/hooks';
 import { Badge, Button, cx, LinkButton, Notice, PageHeader, SectionTitle } from '../ui/ui';
-import { deadlineText, DecisionStatus, longDate, QuickAddMenu } from './common';
+import { criteriaSummary, FeaturedCarousel, ForecastCard, OptionOdds, Thumb, type FeaturedItem } from './cards';
+import { deadlineText, DecisionStatus, longDate } from './common';
+
+// Sheets are fetched the first time one opens (they are not needed to paint the overview).
+const ReviseSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.ReviseSheet })));
+const ResolveSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.ResolveSheet })));
+const PostmortemSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.PostmortemSheet })));
+const CheckInSheet = lazy(() => import('../ui/decisionSheets').then((m) => ({ default: m.CheckInSheet })));
 
 type SheetState =
   | { kind: 'revise' | 'resolve' | 'postmortem'; f: Forecast }
   | { kind: 'checkin'; d: Decision }
   | null;
 
-function Delta({ f }: { f: Forecast }) {
-  const d = Math.round(currentProbability(f) * 100) - Math.round(initialProbability(f) * 100);
-  if (d === 0) return null;
-  return <span className={cx('tnum text-[13px] font-semibold', d > 0 ? 'text-good' : 'text-bad')}>{d > 0 ? '▲' : '▼'} {Math.abs(d)}%p</span>;
-}
-
-/** Hero: the open forecast whose deadline is closest, with a big cover and its trajectory. */
-function Featured({ f, today, onRevise }: { f: Forecast; today: string; onRevise: () => void }) {
-  const t = useT();
-  return (
-    <article className="relative overflow-hidden rounded-2xl bg-surface shadow-card md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <Cover forecast={f} className="h-44 w-full md:h-full md:min-h-[260px]" iconSize={56} />
-      <div className="flex min-w-0 flex-col p-5 md:p-6">
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
-          <Badge tone="accent">{t('ov.featured')}</Badge>
-          <span>{domainLabel(t, f.domain)}</span>·<span className="tnum">{deadlineText(t, f, today)}</span>
-        </div>
-        <h3 className="text-[22px] leading-snug font-bold tracking-tight">
-          <Link to={`/forecasts/${f.id}`} className="after:absolute after:inset-0 hover:opacity-80">{f.statement}</Link>
-        </h3>
-        <div className="mt-3 flex items-end gap-3">
-          <span className="tnum text-[40px] leading-none font-bold tracking-tight">{Math.round(currentProbability(f) * 100)}<span className="text-[22px] text-ink-2">%</span></span>
-          <span className="mb-1 text-[15px] text-ink-2">{t('ov.chance')}</span>
-          <span className="mb-1"><Delta f={f} /></span>
-        </div>
-        <div className="mt-3 -mx-1 min-w-0"><ProbabilityTimeline forecast={f} today={today} height={150} /></div>
-        <div className="relative z-10 mt-2 flex justify-end">
-          <Button variant="tinted" size="sm" onClick={onRevise}>{t('fc.revise')}</Button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/** Polymarket-style market card: thumbnail, question, gauge, trajectory. */
-function MarketCard({ f, today }: { f: Forecast; today: string }) {
-  const t = useT();
-  return (
-    <article className="press relative flex min-w-0 flex-col rounded-2xl bg-surface p-4 shadow-card hover:shadow-pop">
-      <div className="flex items-start gap-3">
-        <Cover forecast={f} className="h-12 w-12 rounded-[10px]" iconSize={22} />
-        <h3 className="line-clamp-3 min-w-0 flex-1 text-[15px] leading-snug font-semibold">
-          <Link to={`/forecasts/${f.id}`} className="after:absolute after:inset-0">{f.statement}</Link>
-        </h3>
-        <Gauge p={currentProbability(f)} size={58} />
-      </div>
-      <div className="mt-3 mb-2 min-w-0 flex-1"><ForecastSparkline forecast={f} today={today} height={40} /></div>
-      <div className="flex items-center gap-2 text-[12px] text-ink-2">
-        <span className="truncate">{domainLabel(t, f.domain)}</span>
-        <span>·</span>
-        <span className="tnum shrink-0">{deadlineText(t, f, today)}</span>
-        <span className="ml-auto"><Delta f={f} /></span>
-      </div>
-    </article>
-  );
-}
-
 function ResolveCard({ f, today, onResolve }: { f: Forecast; today: string; onResolve: () => void }) {
   const t = useT();
   return (
     <article className="relative flex w-[280px] shrink-0 flex-col gap-3 rounded-2xl bg-surface p-4 shadow-card">
       <div className="flex items-start gap-3">
-        <Cover forecast={f} className="h-10 w-10 rounded-[9px]" iconSize={18} />
+        <Thumb f={f} image size={36} />
         <Link to={`/forecasts/${f.id}`} className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug font-semibold after:absolute after:inset-0">{f.statement}</Link>
       </div>
       <div className="flex items-center justify-between gap-2">
@@ -103,34 +46,33 @@ function DecisionCard({ d, today, onCheckIn }: { d: Decision; today: string; onC
   const t = useT();
   const due = isReviewDue(d, today);
   const chosen = d.options.find((o) => o.id === d.chosenOptionId);
-  const rows = predictionRows(d).filter((r) => r.actual !== null && r.prediction.kind !== 'text').slice(0, 2);
+  const rows = predictionRows(d).filter((r) => r.actual !== null && r.prediction.kind !== 'text').slice(0, 3);
   return (
-    <article className="relative flex min-w-0 flex-col rounded-2xl bg-surface p-4 shadow-card">
-      <div className="mb-2 flex items-center gap-2">
+    <article className="relative flex min-w-0 flex-col rounded-2xl bg-surface p-5 shadow-card md:p-6">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <DecisionStatus d={d} />
         {due && <Badge tone="warn">{t('ov.reviewDue')}</Badge>}
         {d.status === 'decided' && d.nextReviewAt && !due && <span className="tnum text-[12px] text-ink-2">{t('dc.nextReview')} {d.nextReviewAt.slice(5)}</span>}
       </div>
-      <h3 className="text-[16px] leading-snug font-semibold">
+      <h3 className="mb-3 text-[20px] leading-snug font-extrabold tracking-tight">
         <Link to={`/decisions/${d.id}`} className="after:absolute after:inset-0">{d.title}</Link>
       </h3>
       {d.status === 'draft' ? (
-        <div className="mt-3"><ScoreBars d={d} limit={3} /></div>
+        <OptionOdds d={d} limit={4} footer={criteriaSummary(t, d)} />
       ) : (
         <>
-          <p className="mt-1 text-[14px] text-ink-2">✓ <span className="font-medium text-ink">{chosen?.label}</span> · {t('dc.dayN', { n: Math.max(0, daysBetween(localDate(d.decidedAt!), today)) })}</p>
+          <p className="mb-2 text-[14px] text-ink-2">✓ <span className="font-medium text-ink">{chosen?.label}</span> · {t('dc.dayN', { n: Math.max(0, daysBetween(localDate(d.decidedAt!), today)) })}</p>
           {rows.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-1.5">
+            <ul>
               {rows.map((r) => {
+                const gap = r.diff !== null && typeof r.prediction.expected === 'number' && r.prediction.kind === 'number' && r.prediction.expected !== 0 ? Math.round((r.diff / Math.abs(r.prediction.expected)) * 100) : null;
                 const up = (r.diff ?? 0) > 0;
                 return (
-                  <li key={r.prediction.id} className="flex items-baseline justify-between gap-2 text-[14px]">
-                    <span className="min-w-0 truncate text-ink-2">{r.prediction.metric}</span>
-                    <span className="tnum shrink-0">
-                      <span className="text-ink-2">{fmtValue(r.prediction.expected, r.prediction.unit)}</span>
-                      {' → '}
-                      <span className="font-semibold">{fmtValue(r.actual, r.prediction.unit)}</span>
-                      {r.diff !== null && r.diff !== 0 && <span className={cx('ml-1 text-[12px]', up ? 'text-warn-ink' : 'text-accent-ink')}>{up ? '▲' : '▼'}</span>}
+                  <li key={r.prediction.id} className="grid grid-cols-[minmax(0,1fr)_auto_64px] items-center gap-3 border-t border-line py-2.5 text-[15px]">
+                    <span className="min-w-0 truncate">{r.prediction.metric}</span>
+                    <span className="tnum"><span className="text-ink-2">{fmtValue(r.prediction.expected, r.prediction.unit)}</span> → <span className="font-semibold">{fmtValue(r.actual, r.prediction.unit)}</span></span>
+                    <span className={cx('tnum justify-self-end text-[14px] font-bold', r.diff === 0 ? 'text-good' : up ? 'text-warn-ink' : 'text-accent-ink')}>
+                      {gap !== null ? `${gap > 0 ? '+' : ''}${gap}%` : r.diff !== null ? `${r.diff > 0 ? '+' : ''}${r.diff}` : ''}
                     </span>
                   </li>
                 );
@@ -140,7 +82,7 @@ function DecisionCard({ d, today, onCheckIn }: { d: Decision; today: string; onC
         </>
       )}
       {due && (
-        <div className="relative z-10 mt-3 flex justify-end">
+        <div className="relative z-10 mt-3">
           <Button variant="filled" size="sm" onClick={onCheckIn}>{t('ov.checkin')}</Button>
         </div>
       )}
@@ -156,7 +98,7 @@ function ResultCard({ f, reviewed, onPostmortem }: { f: Forecast; reviewed: bool
   const right = scored && p !== 0.5 && (p > 0.5) === (o === 'yes');
   return (
     <article className="relative flex min-w-0 items-center gap-3 rounded-2xl bg-surface p-4 shadow-card">
-      <Cover forecast={f} className="h-11 w-11 rounded-[10px]" iconSize={20} />
+      <Thumb f={f} image size={40} />
       <div className="min-w-0 flex-1">
         <Link to={`/forecasts/${f.id}`} className="line-clamp-2 text-[15px] leading-snug font-semibold after:absolute after:inset-0">{f.statement}</Link>
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-2">
@@ -186,12 +128,12 @@ function Welcome() {
   ];
   return (
     <>
-      <PageHeader title={t('ov.welcome')} actions={<HeaderActions />} />
+      <PageHeader title={t('ov.welcome')} />
       <p className="mb-6 max-w-2xl text-[17px] leading-relaxed text-ink-2">{t('ov.welcomeBody')}</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {tiles.map((x) => (
           <Link key={x.to} to={x.to} className="press flex flex-col gap-3 rounded-2xl bg-surface p-5 shadow-card hover:shadow-pop">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white" style={{ background: x.color }}><x.icon size={22} /></span>
+            <x.icon size={28} strokeWidth={2.4} style={{ color: x.color }} aria-hidden />
             <span className="text-[17px] font-semibold">{x.title}</span>
             <span className="text-[14px] text-ink-2">{x.body}</span>
           </Link>
@@ -206,17 +148,6 @@ function Welcome() {
   );
 }
 
-/** Top-right of the overview: Settings (mobile has no Settings tab) and the + menu. */
-function HeaderActions() {
-  const t = useT();
-  return (
-    <>
-      <LinkButton to="/settings" variant="gray" size="sm" className="h-9 w-9 rounded-full !px-0 md:hidden" aria-label={t('nav.settings')}><Gear size={19} /></LinkButton>
-      <QuickAddMenu />
-    </>
-  );
-}
-
 export function Overview() {
   const t = useT();
   const db = useDB();
@@ -224,42 +155,55 @@ export function Overview() {
   const ws = useStore((s) => s.workspace);
   const lang = useStore((s) => s.settings.lang);
   const lastExport = useStore((s) => s.settings.lastExportAt);
+  const [params] = useSearchParams();
+  const domain = params.get('d') ?? '';
   const [sheet, setSheet] = useState<SheetState>(null);
   useTitle(t('ov.title'));
 
   const recordCount = db.forecasts.length + db.decisions.length + db.retrospectives.length;
   if (recordCount === 0) return <Welcome />;
 
-  const open = db.forecasts.filter((f) => forecastStatus(f, today) === 'open').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
-  const overdue = db.forecasts.filter((f) => forecastStatus(f, today) === 'overdue').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
-  const [featured, ...rest] = open;
+  const forecasts = domain ? db.forecasts.filter((f) => f.domain === domain) : db.forecasts;
+  const open = forecasts.filter((f) => forecastStatus(f, today) === 'open').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
+  const overdue = forecasts.filter((f) => forecastStatus(f, today) === 'overdue').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
+  const lastRevised = (f: Forecast) => f.revisions[f.revisions.length - 1]!.at;
+
+  // Featured: the next deadline, the most recently revised, and the oldest overdue (deduplicated).
+  const featured: FeaturedItem[] = [];
+  const push = (f: Forecast | undefined, reason: string) => {
+    if (f && !featured.some((x) => x.f.id === f.id)) featured.push({ f, reason });
+  };
+  push(open[0], t('ov.reasonSoon'));
+  push([...open].filter((f) => f.revisions.length > 1).sort((a, b) => lastRevised(b).localeCompare(lastRevised(a)))[0], t('ov.reasonRecent'));
+  push(overdue[0], t('ov.reasonOverdue'));
+  const grid = open.filter((f) => !featured.some((x) => x.f.id === f.id));
+
   const decisions = db.decisions
     .filter((d) => d.status !== 'closed')
     .sort((a, b) => Number(isReviewDue(b, today)) - Number(isReviewDue(a, today)) || b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 4);
-  const results = db.forecasts
+  const results = forecasts
     .filter((f) => f.resolution)
     .sort((a, b) => b.resolution!.resolvedAt.localeCompare(a.resolution!.resolvedAt))
     .slice(0, 4);
   const backupAge = lastExport ? daysBetween(localDate(lastExport), today) : null;
   const close = () => setSheet(null);
+  const seeAll = (to: string, label = t('ov.seeAll')) => <Link to={to} className="text-[15px] text-accent-ink">{label}</Link>;
 
   return (
     <>
-      <PageHeader
-        title={t('ov.title')}
-        subtitle={longDate(today, lang)}
-        actions={<HeaderActions />}
-      />
+      <PageHeader title={t('ov.title')} subtitle={domain ? t('ov.filtered', { d: domainLabel(t, domain) }) : longDate(today, lang)} />
       <div className="flex flex-col gap-10">
         {ws === 'real' && (backupAge === null || backupAge > 14) && (
           <Notice tone="warn">
             <span className="mr-2">{backupAge === null ? t('ov.backupNever') : t('ov.backupOld', { n: backupAge })}</span>
-            <button className="font-semibold underline" onClick={exportBackupJSON}>{t('ov.backupNow')}</button>
+            <button className="font-semibold underline" onClick={() => void import('../ui/exportActions').then((m) => m.exportBackupJSON())}>{t('ov.backupNow')}</button>
           </Notice>
         )}
 
-        {featured && <Featured f={featured} today={today} onRevise={() => setSheet({ kind: 'revise', f: featured })} />}
+        {featured.length > 0 && (
+          <FeaturedCarousel items={featured} today={today} image onRevise={(f) => setSheet({ kind: 'revise', f })} onResolve={(f) => setSheet({ kind: 'resolve', f })} />
+        )}
 
         {overdue.length > 0 && (
           <section aria-labelledby="ov-resolve">
@@ -270,11 +214,11 @@ export function Overview() {
           </section>
         )}
 
-        {rest.length > 0 && (
+        {grid.length > 0 && (
           <section aria-labelledby="ov-open">
-            <SectionTitle id="ov-open" action={<Link to="/forecasts" className="text-[15px] text-accent-ink">{t('ov.seeAll')}</Link>}>{t('ov.inPlay')}</SectionTitle>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {rest.slice(0, 9).map((f) => <MarketCard key={f.id} f={f} today={today} />)}
+            <SectionTitle id="ov-open" action={seeAll(domain ? `/forecasts?d=${domain}` : '/forecasts')}>{t('ov.inPlay')}</SectionTitle>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {grid.slice(0, 8).map((f) => <ForecastCard key={f.id} f={f} today={today} image />)}
             </div>
           </section>
         )}
@@ -287,8 +231,8 @@ export function Overview() {
 
         {decisions.length > 0 && (
           <section aria-labelledby="ov-dc">
-            <SectionTitle id="ov-dc" action={<Link to="/decisions" className="text-[15px] text-accent-ink">{t('ov.seeAll')}</Link>}>{t('ov.decisions')}</SectionTitle>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <SectionTitle id="ov-dc" action={seeAll('/decisions')}>{t('ov.decisions')}</SectionTitle>
+            <div className="grid gap-3 md:grid-cols-2">
               {decisions.map((d) => <DecisionCard key={d.id} d={d} today={today} onCheckIn={() => setSheet({ kind: 'checkin', d })} />)}
             </div>
           </section>
@@ -296,7 +240,7 @@ export function Overview() {
 
         {results.length > 0 && (
           <section aria-labelledby="ov-results">
-            <SectionTitle id="ov-results" action={<Link to="/insights" className="text-[15px] text-accent-ink">{t('nav.insights')}</Link>}>{t('ov.results')}</SectionTitle>
+            <SectionTitle id="ov-results" action={seeAll('/insights', t('nav.insights'))}>{t('ov.results')}</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-2">
               {results.map((f) => <ResultCard key={f.id} f={f} reviewed={hasPostmortem(f.id, db.reviews)} onPostmortem={() => setSheet({ kind: 'postmortem', f })} />)}
             </div>
@@ -304,10 +248,12 @@ export function Overview() {
         )}
       </div>
 
-      {sheet?.kind === 'revise' && <ReviseSheet f={sheet.f} open onClose={close} />}
-      {sheet?.kind === 'resolve' && <ResolveSheet f={sheet.f} open onClose={close} />}
-      {sheet?.kind === 'postmortem' && <PostmortemSheet f={sheet.f} open onClose={close} />}
-      {sheet?.kind === 'checkin' && <CheckInSheet d={sheet.d} open onClose={close} />}
+      <Suspense fallback={null}>
+        {sheet?.kind === 'revise' && <ReviseSheet f={sheet.f} open onClose={close} />}
+        {sheet?.kind === 'resolve' && <ResolveSheet f={sheet.f} open onClose={close} />}
+        {sheet?.kind === 'postmortem' && <PostmortemSheet f={sheet.f} open onClose={close} />}
+        {sheet?.kind === 'checkin' && <CheckInSheet d={sheet.d} open onClose={close} />}
+      </Suspense>
     </>
   );
 }

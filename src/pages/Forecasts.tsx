@@ -1,63 +1,31 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Lock, Plus, Target } from 'lucide-react';
 import * as A from '../domain/actions';
-import { currentProbability, forecastStatus, initialProbability, type ForecastStatus } from '../domain/forecast';
-import { FORECAST_DOMAINS, type Forecast } from '../domain/schema';
+import { forecastStatus, type ForecastStatus } from '../domain/forecast';
+import { FORECAST_DOMAINS } from '../domain/constants';
 import { addDays } from '../domain/util';
-import { fmtPct, splitTags } from '../i18n/format';
+import { splitTags } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
 import { useAction, useDB, useTitle, useToday } from '../ui/hooks';
-import { domainStyle } from '../ui/icons';
-import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { SheetGroup } from '../ui/Sheet';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, ProbabilityInput, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
-import { deadlineText, StatusBadge } from './common';
+import { ForecastCard } from './cards';
 
 export { StatusBadge, deadlineText } from './common';
 
 const ORDER: Record<ForecastStatus, number> = { overdue: 0, open: 1, resolved: 2, cancelled: 3 };
-
-function ForecastRow({ f, today, warn }: { f: Forecast; today: string; warn: boolean }) {
-  const t = useT();
-  const s = forecastStatus(f, today);
-  const Icon = domainStyle(f.domain).icon;
-  const p0 = initialProbability(f);
-  const p1 = currentProbability(f);
-  return (
-    <ListRow
-      to={`/forecasts/${f.id}`}
-      icon={<RowIcon color={domainStyle(f.domain).to}><Icon size={17} /></RowIcon>}
-      label={f.statement}
-      accessory={<><SampleBadge show={f.isSample} />{warn && <Badge tone="bad">⚠</Badge>}</>}
-      detail={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <StatusBadge f={f} today={today} />
-          <span>{domainLabel(t, f.domain)}</span>
-          {(s === 'open' || s === 'overdue') && <span className="tnum">{deadlineText(t, f, today)}</span>}
-          {s === 'resolved' && <span className="tnum">{f.resolution!.resolvedAt.slice(0, 10)}</span>}
-        </span>
-      }
-      value={
-        <span className="flex flex-col items-end leading-tight">
-          <span className="text-[17px] font-semibold text-ink">{fmtPct(p1)}</span>
-          {p0 !== p1 && <span className="text-[12px]">{fmtPct(p0)} →</span>}
-        </span>
-      }
-    />
-  );
-}
 
 export function ForecastList() {
   const t = useT();
   const db = useDB();
   const today = useToday();
   const integrity = useStore((s) => s.integrity);
-  const [domain, setDomain] = useState('');
+  const [params] = useSearchParams();
+  const domain = params.get('d') ?? '';
   const [view, setView] = useState<'active' | 'resolved' | 'all'>('active');
   useTitle(t('fc.title'));
-  const domains = useMemo(() => [...new Set(db.forecasts.map((f) => f.domain))], [db.forecasts]);
   const rows = db.forecasts
     .filter((f) => {
       const s = forecastStatus(f, today);
@@ -80,15 +48,14 @@ export function ForecastList() {
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Segmented label={t('common.status')} value={view} onChange={setView} options={[{ value: 'active', label: t('fc.view.active') }, { value: 'resolved', label: t('fc.view.done') }, { value: 'all', label: t('common.all') }]} />
-            <Select aria-label={t('fc.filterDomain')} value={domain} onChange={(e) => setDomain(e.target.value)} className="h-8 w-auto !py-0 text-[13px]">
-              <option value="">{t('fc.filterDomain')}: {t('common.all')}</option>
-              {domains.map((d) => <option key={d} value={d}>{domainLabel(t, d)}</option>)}
-            </Select>
+            {domain && <span className="text-[14px] text-ink-2">{t('ov.filtered', { d: domainLabel(t, domain) })}</span>}
           </div>
           {rows.length === 0 ? (
             <EmptyState>{t('common.noMatch')}</EmptyState>
           ) : (
-            <InsetList>{rows.map((f) => <ForecastRow key={f.id} f={f} today={today} warn={integrity.has(f.id)} />)}</InsetList>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {rows.map((f) => <ForecastCard key={f.id} f={f} today={today} accessory={<><SampleBadge show={f.isSample} />{integrity.has(f.id) && <Badge tone="bad">⚠</Badge>}</>} />)}
+            </div>
           )}
         </>
       )}

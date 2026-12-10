@@ -12,7 +12,7 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
   const [ref, width] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<TipState | null>(null);
   const H = height;
-  const m = { l: 40, r: 16, t: 12, b: 26 };
+  const m = { l: 6, r: 46, t: 12, b: 26 };
   const revs = forecast.revisions;
   const t0 = Date.parse(revs[0]!.at);
   const deadline = Date.parse(`${forecast.resolveBy}T23:59:59`);
@@ -36,8 +36,8 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
       <svg width={width} height={H} role="img" aria-label={t('fc.timeline')}>
         {ticks.map((p) => (
           <g key={p}>
-            <line x1={m.l} x2={width - m.r} y1={y(p)} y2={y(p)} stroke={p === 0 ? AXIS : GRID} strokeWidth={1} />
-            <text x={m.l - 6} y={y(p) + 4} textAnchor="end" fontSize={11} fill={INK2} className="tnum">{p * 100}%</text>
+            <line x1={m.l} x2={width - m.r} y1={y(p)} y2={y(p)} stroke={p === 0 ? AXIS : GRID} strokeWidth={1} strokeDasharray={p === 0 ? undefined : '1 4'} />
+            <text x={width - m.r + 8} y={y(p) + 4} textAnchor="start" fontSize={11} fill={INK2} className="tnum">{p * 100}%</text>
           </g>
         ))}
         {xTicks.map((t, i) => (
@@ -45,9 +45,9 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
             {fmtDate(new Date(t).toISOString())}
           </text>
         ))}
-        <line x1={x(deadline)} x2={x(deadline)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth={1} />
+        <line x1={x(deadline)} x2={x(deadline)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth={1} strokeDasharray="3 3" />
         <text x={x(deadline) - 4} y={m.t + 10} textAnchor="end" fontSize={10} fill={INK2}>{t('chart.deadline')}</text>
-        <path d={`${d}V${y(0)}H${x(t0)}Z`} fill={SERIES} opacity={0.08} />
+        <path d={`${d}V${y(0)}H${x(t0)}Z`} fill={SERIES} opacity={0.1} />
         <path d={d} fill="none" stroke={SERIES} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         {revs.map((r, i) => {
           const cx = x(Date.parse(r.at));
@@ -69,7 +69,7 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
           return (
             <g key={r.id}>
               <circle cx={cx} cy={cy} r={12} fill="transparent" onMouseMove={show} onFocus={() => setTip({ x: cx, y: cy, content: `${fmtPct(r.probability)} · ${r.reason}` })} tabIndex={0} />
-              <circle cx={cx} cy={cy} r={4.5} fill={SERIES} stroke="var(--surface)" strokeWidth={2} pointerEvents="none" />
+              <circle cx={cx} cy={cy} r={i === revs.length - 1 ? 6 : 4} fill={SERIES} stroke="var(--surface)" strokeWidth={2} pointerEvents="none" />
             </g>
           );
         })}

@@ -1,7 +1,11 @@
-import { NavLink, Outlet, useLocation } from 'react-router';
-import { Suspense, type ReactNode } from 'react';
-import { History, House, Lightbulb, Scale, Settings as Gear, Target, TriangleAlert, type LucideIcon } from 'lucide-react';
-import { useMenuLabel, useT } from '../i18n/i18n';
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router';
+import { Suspense, useState, type ReactNode } from 'react';
+import { History, House, Lightbulb, Scale, Search as SearchIcon, Settings as Gear, Target, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { FORECAST_DOMAINS } from '../domain/constants';
+import { domainLabel, useMenuLabel, useT } from '../i18n/i18n';
+import { QuickAddMenu } from '../pages/common';
+import { useDB } from './hooks';
+import { Search } from './Search';
 import type { MessageKey } from '../i18n/messages';
 import { store, useStore } from '../store/store';
 import { Toaster } from './Toast';
@@ -45,48 +49,84 @@ function SaveError() {
   return <div role="alert" className="bg-bad-fill px-4 py-2 text-center text-[14px] text-white">{t('save.error', { msg: err })}</div>;
 }
 
+/** Domain chips (Kalshi's category row). Only domains that have forecasts; selection lives in ?d=. */
+function DomainChips() {
+  const t = useT();
+  const db = useDB();
+  const [params, setParams] = useSearchParams();
+  const current = params.get('d') ?? '';
+  const domains = FORECAST_DOMAINS.filter((d) => db.forecasts.some((f) => f.domain === d));
+  if (domains.length < 2) return null;
+  const pick = (d: string) => {
+    const next = new URLSearchParams(params);
+    if (d) next.set('d', d);
+    else next.delete('d');
+    setParams(next, { replace: true });
+  };
+  return (
+    <div role="group" aria-label={t('fc.domain')} className="scroll-x mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-3 pb-2.5 md:px-6">
+      {['', ...domains].map((d) => {
+        const on = d === current;
+        return (
+          <button
+            key={d || 'all'}
+            type="button"
+            aria-pressed={on}
+            onClick={() => pick(d)}
+            className={cx('press h-8 shrink-0 rounded-full px-3.5 text-[14px] font-medium whitespace-nowrap', on ? 'bg-ink text-surface' : 'text-ink hover:bg-fill')}
+          >
+            {d ? domainLabel(t, d) : t('common.all')}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Layout({ children }: { children?: ReactNode }) {
   const t = useT();
   const loc = useLocation();
-  const ws = useStore((s) => s.workspace);
+  const [searching, setSearching] = useState(false);
   const isActive = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to));
+  const chips = loc.pathname === '/' || loc.pathname === '/forecasts';
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col border-r border-chrome-line bg-chrome px-3 pt-6 pb-4 backdrop-blur-2xl backdrop-saturate-150 md:flex">
-        <div className="mb-6 px-3">
-          <div className="text-[22px] font-bold tracking-tight">Decision</div>
-          <div className="text-[13px] text-ink-2">{t('app.tagline')}</div>
+      <header className="sticky top-0 z-30 border-b border-chrome-line bg-chrome backdrop-blur-2xl backdrop-saturate-150">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-4 md:h-16 md:gap-6 md:px-8">
+          <Link to="/" className="text-[20px] font-extrabold tracking-tight md:text-[22px]">Decision</Link>
+          <nav className="hidden items-center gap-1 md:flex" aria-label="main">
+            {NAV.filter((n) => n.to !== '/settings').map((n) => {
+              const on = isActive(n.to);
+              return (
+                <NavLink key={n.to} to={n.to} aria-current={on ? 'page' : undefined} className={cx('rounded-lg px-3 py-1.5 text-[15px]', on ? 'bg-fill font-bold text-ink' : 'font-medium text-ink-2 hover:text-ink')}>
+                  <Label k={n.key} />
+                </NavLink>
+              );
+            })}
+          </nav>
+          <Search className="ml-auto hidden w-full max-w-[420px] lg:block" />
+          <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+            <button type="button" onClick={() => setSearching((v) => !v)} aria-label={t('search.label')} aria-expanded={searching} className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-fill lg:hidden">
+              <SearchIcon size={20} />
+            </button>
+            <QuickAddMenu />
+            <NavLink to="/settings" aria-label={t('nav.settings')} className={({ isActive: on }) => cx('flex h-9 w-9 items-center justify-center rounded-full', on ? 'bg-ink text-surface' : 'bg-fill text-ink hover:bg-fill-strong')}>
+              <Gear size={19} />
+            </NavLink>
+          </div>
         </div>
-        <nav className="flex flex-col gap-0.5" aria-label="main">
-          {NAV.map((n) => {
-            const on = isActive(n.to);
-            const Icon = n.icon;
-            return (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                className={cx('flex items-center gap-3 rounded-lg px-2.5 py-[7px] text-[15px] font-medium', on ? 'bg-fill-strong text-ink' : 'text-ink hover:bg-fill')}
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-white" style={{ background: n.color }} aria-hidden>
-                  <Icon size={16} strokeWidth={2.2} />
-                </span>
-                <Label k={n.key} />
-              </NavLink>
-            );
-          })}
-        </nav>
-        <div className="mt-auto px-3 text-[12px] text-ink-2">
-          {ws === 'demo' ? t('st.ws.demo') : t('st.ws.real')} · {t('st.localOnly')}
-        </div>
-      </aside>
-      <div className="md:pl-[248px]">
-        {/* inside the content column so the fixed sidebar is never covered */}
-        <DemoBanner />
-        <SaveError />
-        <main className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-10 md:pt-10 md:pb-16">
-          <Suspense fallback={<div className="py-20 text-center text-ink-2">{t('common.loading')}</div>}>{children ?? <Outlet />}</Suspense>
-        </main>
-      </div>
+        {searching && (
+          <div className="mx-auto max-w-[1280px] px-4 pb-3 md:px-8 lg:hidden">
+            <Search autoFocus onDone={() => setSearching(false)} />
+          </div>
+        )}
+        {chips && <DomainChips />}
+      </header>
+      <DemoBanner />
+      <SaveError />
+      <main className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-16">
+        <Suspense fallback={<div className="py-20 text-center text-ink-2">{t('common.loading')}</div>}>{children ?? <Outlet />}</Suspense>
+      </main>
       <nav aria-label="mobile" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-chrome-line bg-chrome pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl backdrop-saturate-150 md:hidden">
         {NAV.filter((n) => n.mobile).map((n) => {
           const Icon = n.icon;
