@@ -126,7 +126,7 @@ export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectEleme
   </div>
 );
 
-type Tone = 'neutral' | 'accent' | 'good' | 'bad' | 'warn' | 'llm' | 'sample';
+type Tone = 'neutral' | 'accent' | 'good' | 'bad' | 'warn' | 'llm';
 export function Badge({ tone = 'neutral', children, title, className }: { tone?: Tone; children: ReactNode; title?: string; className?: string }) {
   return (
     <span
@@ -139,7 +139,6 @@ export function Badge({ tone = 'neutral', children, title, className }: { tone?:
         tone === 'bad' && 'bg-bad/12 text-bad',
         tone === 'warn' && 'bg-warn-wash text-warn-ink',
         tone === 'llm' && 'bg-llm-wash text-llm',
-        tone === 'sample' && 'bg-sample-wash text-sample-ink',
         className,
       )}
     >
@@ -152,11 +151,6 @@ export function AuthorBadge({ author }: { author: Author }) {
   const t = useT();
   if (author.kind === 'llm') return <Badge tone="llm" title={author.importedAt}><Sparkles size={11} aria-hidden /> {t('common.llm')} · {author.model}</Badge>;
   return <Badge>{t('common.user')}</Badge>;
-}
-
-export function SampleBadge({ show }: { show?: boolean }) {
-  const t = useT();
-  return show ? <Badge tone="sample">{t('common.sample')}</Badge> : null;
 }
 
 export function ErrorText({ children }: { children?: ReactNode }) {

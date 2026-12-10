@@ -127,6 +127,7 @@ test('two tabs: a stale tab does not overwrite the other tab', async ({ context,
 });
 
 test('JSON export → reset → import restores data; demo data cannot enter real workspace', async ({ page }) => {
+  test.setTimeout(60_000); // the demo backup is a few hundred KB
   await fresh(page);
   await page.goto('./#/retro/new');
   await page.getByLabel(/결정 제목/).fill('E2E 과거 결정');
@@ -166,7 +167,7 @@ test('JSON export → reset → import restores data; demo data cannot enter rea
   const demoJson = readFileSync((await demoDl.path())!, 'utf8');
   await page.getByRole('radio', { name: '실제 데이터' }).click();
   await expect(page.getByTestId('demo-banner')).toHaveCount(0);
-  await page.getByLabel('또는 JSON 붙여넣기').fill(demoJson);
+  await page.getByLabel('JSON 파일 선택').setInputFiles({ name: 'demo.json', mimeType: 'application/json', buffer: Buffer.from(demoJson) });
   await page.getByRole('button', { name: '변경 내용 확인' }).click();
   await expect(page.getByRole('alert')).toContainText('가상 데이터 파일은 실제 워크스페이스로 가져올 수 없습니다');
 });
@@ -214,6 +215,10 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
   await chips.getByRole('button', { name: /기후/ }).click();
   await expect(page.getByRole('link', { name: /첫눈/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /토익/ })).toHaveCount(0);
+  // demo records read like real ones: no per-card "가상" badge, no [예시] prefix; the banner still marks the workspace
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await expect(page.locator('main').getByText('가상', { exact: true })).toHaveCount(0);
+  await expect(page.locator('main').getByText(/\[예시\]/)).toHaveCount(0);
 
   // record search → decision detail → background section, labels not colour-coded
   const search = page.getByRole('combobox', { name: '기록 검색' });
@@ -232,6 +237,7 @@ test('demo workspace: top nav, domain chips, featured carousel, record search, b
   await expect(page.getByRole('heading', { name: /평점/, level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: '판정 규칙' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '타임라인' })).toBeVisible();
+  await expect(page.getByText('중간고사 성적 발표 — 평균 4.2')).toBeVisible();
 
   // gear opens settings
   await page.getByRole('link', { name: '설정' }).click();

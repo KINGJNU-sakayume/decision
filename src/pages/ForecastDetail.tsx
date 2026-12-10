@@ -13,7 +13,7 @@ import { useDB, useSheets, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
-import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader, SampleBadge } from '../ui/ui';
+import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader } from '../ui/ui';
 import { deadlineText, StatusBadge } from './common';
 
 type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'history' | 'reviews' | 'llm' | 'postmortem';
@@ -47,7 +47,6 @@ export function ForecastDetail() {
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge f={f} today={today} />
-            <SampleBadge show={f.isSample} />
             <span className="whitespace-nowrap">
               {domainLabel(t, f.domain)} · <span className="tnum">{f.resolveBy}{isOpen && ` (${deadlineText(t, f, today)})`}</span>
             </span>

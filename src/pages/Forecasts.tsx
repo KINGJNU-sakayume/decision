@@ -10,7 +10,7 @@ import { domainLabel, useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
 import { useAction, useDB, useTitle, useToday } from '../ui/hooks';
 import { SheetGroup } from '../ui/Sheet';
-import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, ProbabilityInput, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
+import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, ProbabilityInput, Segmented, Select, TextArea } from '../ui/ui';
 import { ForecastCard } from './cards';
 
 export { StatusBadge, deadlineText } from './common';
@@ -54,7 +54,7 @@ export function ForecastList() {
             <EmptyState>{t('common.noMatch')}</EmptyState>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {rows.map((f) => <ForecastCard key={f.id} f={f} today={today} accessory={<><SampleBadge show={f.isSample} />{integrity.has(f.id) && <Badge tone="bad">⚠</Badge>}</>} />)}
+              {rows.map((f) => <ForecastCard key={f.id} f={f} today={today} accessory={integrity.has(f.id) && <Badge tone="bad">⚠</Badge>} />)}
             </div>
           )}
         </>

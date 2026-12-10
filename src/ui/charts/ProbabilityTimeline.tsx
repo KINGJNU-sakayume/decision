@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n';
 import { AXIS, GRID, INK2, SERIES, Tooltip, useWidth, type TipState } from './common';
 
 const DAY = 86_400_000;
+const outcomeY = (lineY: number, top: number) => (lineY - 8 < top + 24 ? lineY + 18 : lineY - 8);
 
 /** Step line: a probability holds until the next revision. One series → no legend. */
 export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 200 }: { forecast: Forecast; today: string; outcomeLabel?: string; height?: number }) {
@@ -74,7 +75,8 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
           );
         })}
         {outcomeLabel && (
-          <text x={Math.min(x(end) + 6, width - m.r)} y={y(revs[revs.length - 1]!.probability) - 8} fontSize={11} fontWeight={600} fill="var(--ink)" textAnchor={x(end) + 80 > width ? 'end' : 'start'}>
+          // Keep clear of the deadline label in the top band: near the top, sit below the line instead.
+          <text x={Math.min(x(end) + 6, width - m.r)} y={outcomeY(y(revs[revs.length - 1]!.probability), m.t)} fontSize={11} fontWeight={600} fill="var(--ink)" textAnchor={x(end) + 80 > width ? 'end' : 'start'}>
             {outcomeLabel}
           </text>
         )}

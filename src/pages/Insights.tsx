@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, CircleCheck, Flame, Hourglass, Lightbulb, NotebookPen, Scale, Telescope, Trophy } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronRight, CircleCheck, Flame, Hourglass, Lightbulb, NotebookPen, Scale, Telescope, Trophy } from 'lucide-react';
 import { bestCalls, calibrationStatements, decisionBiases, domainStrengths, longGame, longResolved, painfulMisses, rollingSkill, skillScore, type ExpectationGap, type Moment } from '../domain/insights';
 import { brierScore, byDomain, byHorizon, calibrationBins, forecastCounts, hitRate, MIN_SAMPLE, overconfidence, scoredForecasts, type GroupStat, type ProbabilityMode } from '../domain/scoring';
 import type { Forecast } from '../domain/schema';
@@ -91,9 +91,40 @@ function DetailsSheet({ open, onClose, mode }: { open: boolean; onClose: () => v
   );
 }
 
-function MomentCard({ m, kind, onReview, lesson }: { m: Moment; kind: 'best' | 'miss'; onReview: () => void; lesson?: string }) {
+/** "믿음 → 결과" in big numbers: what you believed, where reality landed, coloured by right (green) / wrong (red). */
+function BeliefDrop({ m, kind, mode }: { m: Moment; kind: 'best' | 'miss'; mode: ProbabilityMode }) {
   const t = useT();
-  const today = useToday();
+  const f = m.forecast;
+  const belief = Math.round(m.p * 100);
+  const result = m.o * 100;
+  const gap = Math.abs(result - belief);
+  const revisions = f.revisions.length - 1;
+  // show the probability the toggle is NOT using, so both ends of the forecast are visible
+  const other = Math.round((mode === 'final' ? f.revisions[0]! : f.revisions[f.revisions.length - 1]!).probability * 100);
+  const Arrow = result > belief ? ArrowUpRight : ArrowDownRight;
+  const tone = kind === 'best' ? 'text-good' : 'text-bad';
+  return (
+    <div
+      className="flex items-end gap-2.5"
+      role="img"
+      aria-label={t('in.beliefAria', { b: belief, r: result, gap: t(kind === 'best' ? 'in.gapHit' : 'in.gapMiss', { n: gap }) })}
+    >
+      <span className="tnum text-[30px] leading-none font-extrabold tracking-tight" aria-hidden>{belief}<span className="text-[15px] text-ink-2">%</span></span>
+      <Arrow size={24} strokeWidth={2.6} className={cx('mb-0.5 shrink-0', tone)} aria-hidden />
+      <span className={cx('tnum text-[30px] leading-none font-extrabold tracking-tight', tone)} aria-hidden>{result}<span className="text-[15px]">%</span></span>
+      <span className="ml-auto text-right text-[12px] leading-snug text-ink-2" aria-hidden>
+        {t('in.beliefToResult')}
+        <br />
+        {revisions === 0
+          ? t('in.noRev')
+          : `${t(mode === 'final' ? 'in.firstN' : 'in.lastN', { p: other })} · ${t('in.revN', { n: revisions })}`}
+      </span>
+    </div>
+  );
+}
+
+function MomentCard({ m, kind, mode, onReview, lesson }: { m: Moment; kind: 'best' | 'miss'; mode: ProbabilityMode; onReview: () => void; lesson?: string }) {
+  const t = useT();
   const f = m.forecast;
   const Icon = kind === 'best' ? Trophy : Flame;
   return (
@@ -106,7 +137,7 @@ function MomentCard({ m, kind, onReview, lesson }: { m: Moment; kind: 'best' | '
       <p className="mt-2 text-[14px] text-ink-2">
         {t(kind === 'best' ? (m.o === 1 ? 'in.best.yes' : 'in.best.no') : m.o === 1 ? 'in.miss.yes' : 'in.miss.no', { p: fmtPct(m.p) })}
       </p>
-      <div className="my-3"><ForecastSparkline forecast={f} today={today} height={34} area={false} tone="neutral" /></div>
+      <div className="my-3.5"><BeliefDrop m={m} kind={kind} mode={mode} /></div>
       <div className="relative z-10 mt-auto">
         {m.reviewed ? (
           <div className="flex items-start gap-1.5 text-[13px] text-accent-ink">
@@ -248,7 +279,7 @@ export function Insights() {
                 <span className="shrink-0 text-[13px] text-ink-2">{t('in.missProgress', { n: misses.length, m: reviewedMisses })}</span>
               </div>
               <div className="scroll-x -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-                {misses.slice(0, 6).map((m) => <MomentCard key={m.forecast.id} m={m} kind="miss" lesson={lessonOf(m.forecast.id)} onReview={() => setPm(m.forecast)} />)}
+                {misses.slice(0, 6).map((m) => <MomentCard key={m.forecast.id} m={m} kind="miss" mode={mode} lesson={lessonOf(m.forecast.id)} onReview={() => setPm(m.forecast)} />)}
               </div>
             </>
           )}
@@ -260,7 +291,7 @@ export function Insights() {
             <p className="rounded-2xl bg-surface p-5 text-[15px] text-ink-2 shadow-card">{t('in.noBest')}</p>
           ) : (
             <div className="scroll-x -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-              {best.map((m) => <MomentCard key={m.forecast.id} m={m} kind="best" lesson={lessonOf(m.forecast.id)} onReview={() => setPm(m.forecast)} />)}
+              {best.map((m) => <MomentCard key={m.forecast.id} m={m} kind="best" mode={mode} lesson={lessonOf(m.forecast.id)} onReview={() => setPm(m.forecast)} />)}
             </div>
           )}
         </section>

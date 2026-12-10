@@ -216,6 +216,12 @@ describe('insights', () => {
     // Brier = (0.04 + 0.81) / 2 = 0.425 → skill = 1 − 1.7 = −70%
     expect(screen.getByText('동전 던지기보다 70% 아쉬운 판단')).toBeInTheDocument();
     expect(screen.getByText('2개 중 0개를 되짚었어요'.replace('2', '1'))).toBeInTheDocument();
+    // belief → result in big numbers: red for the miss, green for the hit
+    const drop = screen.getByRole('img', { name: '믿음 90%, 결과 0%, 90%p 빗나감' });
+    expect(drop.querySelector('.text-bad')).not.toBeNull();
+    expect(drop).toHaveTextContent('수정 없음');
+    const hit = screen.getByRole('img', { name: '믿음 80%, 결과 100%, 20%p 차이로 적중' });
+    expect(hit.querySelector('.text-good')).not.toBeNull();
     await user.click(screen.getByRole('button', { name: /무엇을 간과했나\?/ }));
     const pm = within(dialog());
     await user.type(pm.getByLabelText('무엇을 간과했나요?'), '금리 발표 일정');

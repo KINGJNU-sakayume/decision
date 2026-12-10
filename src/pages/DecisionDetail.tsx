@@ -15,7 +15,7 @@ import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Sheet } from '../ui/Sheet';
-import { Badge, Button, cx, EmptyState, ErrorText, KV, LinkButton, Notice, PageHeader, SampleBadge } from '../ui/ui';
+import { Badge, Button, cx, EmptyState, ErrorText, KV, LinkButton, Notice, PageHeader } from '../ui/ui';
 import { criteriaSummary, OptionOdds } from './cards';
 import { DecisionStatus } from './common';
 
@@ -126,7 +126,6 @@ export function DecisionDetail() {
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <DecisionStatus d={d} />
-            <SampleBadge show={d.isSample} />
           </span>
         }
         actions={

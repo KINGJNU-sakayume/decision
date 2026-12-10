@@ -14,7 +14,7 @@ import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
 import { Sheet, SheetGroup } from '../ui/Sheet';
 import { toast } from '../ui/Toast';
-import { AuthorBadge, Badge, Button, cx, EmptyState, ErrorText, Field, Input, LinkButton, Notice, PageHeader, SampleBadge, Segmented, Select, TextArea } from '../ui/ui';
+import { AuthorBadge, Badge, Button, cx, EmptyState, ErrorText, Field, Input, LinkButton, Notice, PageHeader, Segmented, Select, TextArea } from '../ui/ui';
 import { OptionsEditor } from './Retrospectives';
 
 type SheetKey = 'edit' | 'cf' | 'sat' | 'lesson' | 'reviews' | 'llm';
@@ -143,7 +143,7 @@ export function RetroDetail() {
         size="detail"
         back={{ to: '/retro', label: t('rt.title') }}
         title={r.title}
-        subtitle={<span className="flex flex-wrap items-center gap-2"><SampleBadge show={r.isSample} /><span className="tnum">{t('rt.decidedOn')} {r.decidedOn ?? '–'}</span></span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2"><span className="tnum">{t('rt.decidedOn')} {r.decidedOn ?? '–'}</span></span>}
         actions={
           <Menu
             label={t('common.actions')}

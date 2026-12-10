@@ -8,7 +8,7 @@ import { store } from '../store/store';
 import { useAction, useDB, useTitle } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { SheetGroup } from '../ui/Sheet';
-import { Badge, Button, cx, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, SampleBadge, TextArea } from '../ui/ui';
+import { Badge, Button, cx, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, TextArea } from '../ui/ui';
 
 export function RetroList() {
   const t = useT();
@@ -39,7 +39,7 @@ export function RetroList() {
                     to={`/retro/${r.id}`}
                     icon={<RowIcon color="#af52de"><History size={16} /></RowIcon>}
                     label={r.title}
-                    accessory={<><SampleBadge show={r.isSample} />{llm && <Badge tone="llm"><Sparkles size={10} /> LLM</Badge>}</>}
+                    accessory={llm && <Badge tone="llm"><Sparkles size={10} /> LLM</Badge>}
                     detail={<>✓ {chosenOption(r)?.label ?? '–'}{r.lessons.length > 0 && ` · ${t('rt.lessonsN', { n: r.lessons.length })}`}</>}
                     value={sat !== null ? `${sat}/10` : undefined}
                   />

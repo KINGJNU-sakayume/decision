@@ -9,7 +9,7 @@ import { store, useStore } from '../store/store';
 import { useAction, useDB, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { SheetGroup } from '../ui/Sheet';
-import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, PageHeader, SampleBadge, Segmented, TextArea } from '../ui/ui';
+import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, PageHeader, Segmented, TextArea } from '../ui/ui';
 import { DecisionStatus } from './common';
 
 export { DecisionStatus } from './common';
@@ -65,7 +65,7 @@ export function DecisionList() {
                     to={`/decisions/${d.id}`}
                     icon={<RowIcon color={d.status === 'draft' ? '#8e8e93' : d.status === 'decided' ? '#34c759' : '#007aff'}><Scale size={16} /></RowIcon>}
                     label={d.title}
-                    accessory={<><SampleBadge show={d.isSample} />{integrity.has(d.id) && <Badge tone="bad">⚠</Badge>}</>}
+                    accessory={integrity.has(d.id) && <Badge tone="bad">⚠</Badge>}
                     detail={
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <DecisionStatus d={d} />
