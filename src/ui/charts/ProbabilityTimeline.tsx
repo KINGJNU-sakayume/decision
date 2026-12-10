@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import type { Forecast } from '../../domain/schema';
+import { fmtDate, fmtPct } from '../../i18n/format';
+import { AXIS, GRID, INK2, SERIES, Tooltip, useWidth, type TipState } from './common';
+
+const DAY = 86_400_000;
+
+/** Step line: a probability holds until the next revision. One series → no legend. */
+export function ProbabilityTimeline({ forecast, today, outcomeLabel }: { forecast: Forecast; today: string; outcomeLabel?: string }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [tip, setTip] = useState<TipState | null>(null);
+  const H = 200;
+  const m = { l: 40, r: 16, t: 12, b: 26 };
+  const revs = forecast.revisions;
+  const t0 = Date.parse(revs[0]!.at);
+  const deadline = Date.parse(`${forecast.resolveBy}T23:59:59`);
+  const end = forecast.resolution ? Date.parse(forecast.resolution.resolvedAt) : forecast.cancelled ? Date.parse(forecast.cancelled.at) : Math.min(Date.parse(`${today}T23:59:59`), deadline);
+  const t1 = Math.max(deadline, end, t0 + DAY);
+  const x = (t: number) => m.l + ((t - t0) / (t1 - t0)) * (width - m.l - m.r);
+  const y = (p: number) => m.t + (1 - p) * (H - m.t - m.b);
+
+  let d = '';
+  revs.forEach((r, i) => {
+    const xi = x(Date.parse(r.at));
+    d += i === 0 ? `M${xi},${y(r.probability)}` : `H${xi}V${y(r.probability)}`;
+  });
+  d += `H${x(Math.max(end, Date.parse(revs[revs.length - 1]!.at)))}`;
+
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const xTicks = [t0, (t0 + t1) / 2, t1];
+
+  return (
+    <div ref={ref} className="relative w-full" onMouseLeave={() => setTip(null)}>
+      <svg width={width} height={H} role="img" aria-label="probability timeline">
+        {ticks.map((p) => (
+          <g key={p}>
+            <line x1={m.l} x2={width - m.r} y1={y(p)} y2={y(p)} stroke={p === 0 ? AXIS : GRID} strokeWidth={1} />
+            <text x={m.l - 6} y={y(p) + 4} textAnchor="end" fontSize={11} fill={INK2} className="tnum">{p * 100}%</text>
+          </g>
+        ))}
+        {xTicks.map((t, i) => (
+          <text key={i} x={x(t)} y={H - 8} fontSize={11} fill={INK2} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'} className="tnum">
+            {fmtDate(new Date(t).toISOString())}
+          </text>
+        ))}
+        <line x1={x(deadline)} x2={x(deadline)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth={1} />
+        <text x={x(deadline) - 4} y={m.t + 10} textAnchor="end" fontSize={10} fill={INK2}>deadline</text>
+        <path d={d} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {revs.map((r, i) => {
+          const cx = x(Date.parse(r.at));
+          const cy = y(r.probability);
+          const show = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+            const box = (e.currentTarget.closest('div') as HTMLDivElement).getBoundingClientRect();
+            setTip({
+              x: e.clientX - box.left,
+              y: e.clientY - box.top,
+              content: (
+                <>
+                  <div className="text-sm font-semibold tnum">{fmtPct(r.probability)}</div>
+                  <div className="text-ink-2">{fmtDate(r.at)} · #{i}</div>
+                  <div className="mt-1 break-words">{r.reason}</div>
+                </>
+              ),
+            });
+          };
+          return (
+            <g key={r.id}>
+              <circle cx={cx} cy={cy} r={12} fill="transparent" onMouseMove={show} onFocus={() => setTip({ x: cx, y: cy, content: `${fmtPct(r.probability)} · ${r.reason}` })} tabIndex={0} />
+              <circle cx={cx} cy={cy} r={4.5} fill={SERIES} stroke="var(--surface)" strokeWidth={2} pointerEvents="none" />
+            </g>
+          );
+        })}
+        {outcomeLabel && (
+          <text x={Math.min(x(end) + 6, width - m.r)} y={y(revs[revs.length - 1]!.probability) - 8} fontSize={11} fontWeight={600} fill="var(--ink)" textAnchor={x(end) + 80 > width ? 'end' : 'start'}>
+            {outcomeLabel}
+          </text>
+        )}
+      </svg>
+      <Tooltip tip={tip} width={width} />
+    </div>
+  );
+}
