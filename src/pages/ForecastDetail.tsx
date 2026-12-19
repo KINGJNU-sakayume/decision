@@ -1,9 +1,10 @@
 import { useParams } from 'react-router';
-import { Ban, CircleCheck, Ellipsis, Flag, History, Image, MessageSquareText, NotebookPen, Pencil, Sparkles, Tag, TriangleAlert } from 'lucide-react';
+import { ArrowLeftRight, Ban, CircleCheck, Ellipsis, Flag, History, Image, MessageSquareText, NotebookPen, Pencil, Sparkles, Tag, TriangleAlert } from 'lucide-react';
 import { currentProbability, forecastStatus, initialProbability } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
+import { latestQuote, marketResult } from '../domain/market';
 import { probabilityAt } from '../domain/scoring';
-import { fmtDateTime, fmtPct } from '../i18n/format';
+import { fmtDate, fmtDateTime, fmtPct } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { useStore } from '../store/store';
 import { ProbabilityTimeline } from '../ui/charts/ProbabilityTimeline';
@@ -13,10 +14,12 @@ import { useDB, useSheets, useTitle, useToday } from '../ui/hooks';
 import { InsetList, ListRow, RowIcon } from '../ui/List';
 import { Menu } from '../ui/Menu';
 import { LlmReviewSheet, ReviewsSheet } from '../ui/Reviews';
+import { fmtPts, VsAi } from '../ui/market';
+import { QuoteSheet, TradeSheet } from '../ui/marketSheets';
 import { Badge, Button, cx, EmptyState, LinkButton, Notice, PageHeader } from '../ui/ui';
 import { deadlineText, StatusBadge } from './common';
 
-type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'classify' | 'history' | 'reviews' | 'llm' | 'postmortem';
+type SheetKey = 'revise' | 'resolve' | 'clarify' | 'clarifications' | 'cancel' | 'cover' | 'classify' | 'history' | 'reviews' | 'llm' | 'postmortem' | 'trade' | 'quote';
 
 export function ForecastDetail() {
   const { id = '' } = useParams();
@@ -37,6 +40,8 @@ export function ForecastDetail() {
   const reviewed = hasPostmortem(f.id, db.reviews);
   const outcome = f.resolution?.outcome;
   const finalP = probabilityAt(f, 'final');
+  const quote = latestQuote(f);
+  const market = marketResult(f);
 
   return (
     <>
@@ -60,6 +65,7 @@ export function ForecastDetail() {
               { label: t('fc.clarifyAdd'), icon: <MessageSquareText size={18} />, onSelect: () => sheets.show('clarify'), hidden: !isOpen },
               { label: t('fc.classify'), icon: <Tag size={18} />, onSelect: () => sheets.show('classify') },
               { label: t('fc.cover'), icon: <Image size={18} />, onSelect: () => sheets.show('cover') },
+              { label: t('mk.refresh'), icon: <Sparkles size={18} />, onSelect: () => sheets.show('quote'), hidden: status !== 'open' },
               { label: t('llm.title'), icon: <Sparkles size={18} />, onSelect: () => sheets.show('llm') },
               { label: t('fc.cancel'), icon: <Ban size={18} />, onSelect: () => sheets.show('cancel'), destructive: true, hidden: !isOpen },
             ]}
@@ -76,10 +82,20 @@ export function ForecastDetail() {
               <span className="mb-1.5 text-[15px] text-ink-2">{isOpen ? t('ov.chance') : t('fc.final')}</span>
               {delta !== 0 && <span className={cx('tnum mb-1.5 text-[15px] font-semibold', delta > 0 ? 'text-good' : 'text-bad')}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta)}%p {t('fc.sinceStart')}</span>}
             </div>
+            {quote && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-ink"><Sparkles size={14} /> {t('mk.aiPrice')} <span className="tnum">{fmtPct(quote.probability)}</span></span>
+                <span>{quote.model} · {fmtDate(quote.at)}</span>
+                {isOpen && <span>· <VsAi f={f} /></span>}
+                {market && <span className={cx('tnum font-semibold', market.points >= 0 ? 'text-good' : 'text-bad')}>· {t('mk.edgePts', { n: fmtPts(market.points) })}</span>}
+              </p>
+            )}
+            {quote?.note && isOpen && <p className="mt-1 text-[13px] leading-snug text-ink-2">{quote.note}</p>}
             <div className="mt-4 -mx-1"><ProbabilityTimeline forecast={f} today={today} outcomeLabel={outcome ? t(`fc.outcomeShort.${outcome}`) : undefined} /></div>
             {isOpen && (
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button variant="filled" size="lg" disabled={status !== 'open'} onClick={() => sheets.show('revise')}><Pencil size={18} /> {t('fc.revise')}</Button>
+              <div className={cx('mt-4 grid gap-2', quote ? 'grid-cols-3' : 'grid-cols-2')}>
+                {quote && <Button variant="filled" size="lg" disabled={status !== 'open'} onClick={() => sheets.show('trade')}><ArrowLeftRight size={18} /> {t('mk.trade')}</Button>}
+                <Button variant={quote ? 'tinted' : 'filled'} size="lg" disabled={status !== 'open'} onClick={() => sheets.show('revise')}><Pencil size={18} /> {t('fc.revise')}</Button>
                 <Button variant={status === 'overdue' ? 'filled' : 'tinted'} size="lg" onClick={() => sheets.show('resolve')}><Flag size={18} /> {t('fc.resolve')}</Button>
               </div>
             )}
@@ -148,6 +164,8 @@ export function ForecastDetail() {
       <HistorySheet f={f} open={sheets.is('history')} onClose={sheets.close} />
       <PostmortemSheet f={f} open={sheets.is('postmortem')} onClose={sheets.close} />
       <ReviewsSheet open={sheets.is('reviews')} onClose={sheets.close} targetType="forecast" targetId={f.id} />
+      <TradeSheet f={f} open={sheets.is('trade')} onClose={sheets.close} />
+      <QuoteSheet open={sheets.is('quote')} onClose={sheets.close} />
       <LlmReviewSheet open={sheets.is('llm')} onClose={sheets.close} targetType="forecast" targetId={f.id} />
     </>
   );

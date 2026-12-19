@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowRight, CircleCheck, History, NotebookPen, Scale, Sparkles, Target } from 'lucide-react';
+import { ArrowRight, CircleCheck, History, NotebookPen, Scale, Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react';
 import { isReviewDue, predictionRows } from '../domain/decision';
 import { currentProbability, forecastStatus } from '../domain/forecast';
 import { hasPostmortem } from '../domain/insights';
+import { awaitingTrade, latestQuote } from '../domain/market';
 import { probabilityAt } from '../domain/scoring';
 import type { Decision, Forecast } from '../domain/schema';
 import { daysBetween, localDate } from '../domain/util';
@@ -11,7 +12,8 @@ import { fmtPct, fmtValue } from '../i18n/format';
 import { domainLabel, useT } from '../i18n/i18n';
 import { store, useStore } from '../store/store';
 import { useDB, useTitle, useToday } from '../ui/hooks';
-import { Badge, Button, cx, LinkButton, Notice, PageHeader, SectionTitle } from '../ui/ui';
+import { useTrade, VsAi } from '../ui/market';
+import { Badge, Button, cx, ErrorText, LinkButton, Notice, PageHeader, SectionTitle } from '../ui/ui';
 import { criteriaSummary, FeaturedCarousel, ForecastCard, OptionOdds, Thumb, type FeaturedItem } from './cards';
 import { deadlineText, DecisionStatus, longDate } from './common';
 
@@ -19,11 +21,15 @@ import { deadlineText, DecisionStatus, longDate } from './common';
 const ReviseSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.ReviseSheet })));
 const ResolveSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.ResolveSheet })));
 const PostmortemSheet = lazy(() => import('../ui/forecastSheets').then((m) => ({ default: m.PostmortemSheet })));
+const TradeSheet = lazy(() => import('../ui/marketSheets').then((m) => ({ default: m.TradeSheet })));
+const QuoteSheet = lazy(() => import('../ui/marketSheets').then((m) => ({ default: m.QuoteSheet })));
 const CheckInSheet = lazy(() => import('../ui/decisionSheets').then((m) => ({ default: m.CheckInSheet })));
 
 type SheetState =
   | { kind: 'revise' | 'resolve' | 'postmortem'; f: Forecast }
   | { kind: 'checkin'; d: Decision }
+  | { kind: 'trade'; f: Forecast }
+  | { kind: 'quote' }
   | null;
 
 function ResolveCard({ f, today, onResolve }: { f: Forecast; today: string; onResolve: () => void }) {
@@ -118,6 +124,45 @@ function ResultCard({ f, reviewed, onPostmortem }: { f: Forecast; reviewed: bool
   );
 }
 
+/** AI market triage: one tap per card — buy a little Yes, agree, or buy a little No. */
+function MarketCard({ f, onTrade, onTraded, onSkip }: { f: Forecast; onTrade: () => void; onTraded: () => void; onSkip: () => void }) {
+  const t = useT();
+  const [run, error] = useTrade();
+  const trade = (...args: Parameters<typeof run>) => {
+    if (run(...args)) onTraded();
+  };
+  const q = latestQuote(f)!;
+  return (
+    <article className="relative flex w-[300px] shrink-0 flex-col gap-3 rounded-2xl bg-surface p-4 shadow-card">
+      <div className="flex items-start gap-3">
+        <Thumb f={f} image size={36} />
+        <Link to={`/forecasts/${f.id}`} className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug font-semibold">{f.statement}</Link>
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-1 text-[12px] font-semibold text-ink-2"><Sparkles size={12} /> {t('mk.aiPrice')}</div>
+          <div className="tnum text-[30px] leading-none font-extrabold tracking-tight">{Math.round(q.probability * 100)}<span className="text-[15px] text-ink-2">%</span></div>
+        </div>
+        <div className="text-right text-[12px] text-ink-2">
+          <div>{t('mk.myPrice')} <span className="tnum font-semibold text-ink">{fmtPct(currentProbability(f))}</span></div>
+          <VsAi f={f} />
+        </div>
+      </div>
+      {q.note && <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">{q.note}</p>}
+      <div className="mt-auto grid grid-cols-3 gap-2">
+        <button type="button" onClick={() => trade(f, 'no')} className="press flex h-10 items-center justify-center gap-1 rounded-xl bg-bad/12 text-[14px] font-bold text-bad"><TrendingDown size={16} /> No</button>
+        <button type="button" onClick={() => trade(f, 'agree')} className="press h-10 rounded-xl bg-fill text-[14px] font-semibold">{t('mk.agree')}</button>
+        <button type="button" onClick={() => trade(f, 'yes')} className="press flex h-10 items-center justify-center gap-1 rounded-xl bg-good/12 text-[14px] font-bold text-good"><TrendingUp size={16} /> Yes</button>
+      </div>
+      <div className="flex items-center justify-between text-[13px]">
+        <button type="button" onClick={() => { onTraded(); onTrade(); }} className="font-medium text-accent-ink">{t('mk.trade')}…</button>
+        <button type="button" onClick={onSkip} className="text-ink-2">{t('mk.skip')}</button>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </article>
+  );
+}
+
 function Welcome() {
   const t = useT();
   const ws = useStore((s) => s.workspace);
@@ -158,6 +203,9 @@ export function Overview() {
   const [params] = useSearchParams();
   const domain = params.get('d') ?? '';
   const [sheet, setSheet] = useState<SheetState>(null);
+  // AI prices answered or skipped during this visit (skips stay hidden until the next visit)
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [answered, setAnswered] = useState(false);
   useTitle(t('ov.title'));
 
   const recordCount = db.forecasts.length + db.decisions.length + db.retrospectives.length;
@@ -166,6 +214,10 @@ export function Overview() {
   const forecasts = domain ? db.forecasts.filter((f) => f.domain === domain) : db.forecasts;
   const open = forecasts.filter((f) => forecastStatus(f, today) === 'open').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
   const overdue = forecasts.filter((f) => forecastStatus(f, today) === 'overdue').sort((a, b) => a.resolveBy.localeCompare(b.resolveBy));
+  // AI prices waiting for an answer: biggest disagreement first
+  const gap = (f: Forecast) => Math.abs(latestQuote(f)!.probability - currentProbability(f));
+  const queue = open.filter((f) => awaitingTrade(f) && !skipped.includes(f.id)).sort((a, b) => gap(b) - gap(a));
+  const showQueue = queue.length > 0 || answered || skipped.length > 0;
   const lastRevised = (f: Forecast) => f.revisions[f.revisions.length - 1]!.at;
 
   // Featured: the next deadline, the most recently revised, and the oldest overdue (deduplicated).
@@ -202,6 +254,24 @@ export function Overview() {
           </Notice>
         )}
 
+        {showQueue && (
+          <section aria-labelledby="ov-market">
+            <SectionTitle id="ov-market" action={<button type="button" onClick={() => setSheet({ kind: 'quote' })} className="text-[15px] text-accent-ink">{t('mk.refresh')}</button>}>
+              {t('mk.queue')} <span className="text-ink-3">{queue.length}</span>
+            </SectionTitle>
+            {queue.length === 0 ? (
+              <p className="rounded-2xl bg-surface p-5 text-[15px] text-ink-2 shadow-card">{t('mk.queueDone')}</p>
+            ) : (
+              <>
+                <p className="-mt-1 mb-3 text-[14px] text-ink-2">{t('mk.queueHelp')}</p>
+                <div className="scroll-x -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+                  {queue.map((f) => <MarketCard key={f.id} f={f} onTrade={() => setSheet({ kind: 'trade', f })} onTraded={() => setAnswered(true)} onSkip={() => setSkipped((x) => [...x, f.id])} />)}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
         {featured.length > 0 && (
           <FeaturedCarousel items={featured} today={today} image onRevise={(f) => setSheet({ kind: 'revise', f })} onResolve={(f) => setSheet({ kind: 'resolve', f })} />
         )}
@@ -217,7 +287,17 @@ export function Overview() {
 
         {grid.length > 0 && (
           <section aria-labelledby="ov-open">
-            <SectionTitle id="ov-open" action={seeAll(domain ? `/forecasts?d=${domain}` : '/forecasts')}>{t('ov.inPlay')}</SectionTitle>
+            <SectionTitle
+              id="ov-open"
+              action={
+                <span className="flex items-center gap-4">
+                  {!showQueue && <button type="button" onClick={() => setSheet({ kind: 'quote' })} className="inline-flex items-center gap-1 text-[15px] text-accent-ink"><Sparkles size={15} /> {t('mk.refresh')}</button>}
+                  {seeAll(domain ? `/forecasts?d=${domain}` : '/forecasts')}
+                </span>
+              }
+            >
+              {t('ov.inPlay')}
+            </SectionTitle>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {grid.map((f) => <ForecastCard key={f.id} f={f} today={today} image />)}
             </div>
@@ -254,6 +334,8 @@ export function Overview() {
         {sheet?.kind === 'resolve' && <ResolveSheet f={sheet.f} open onClose={close} />}
         {sheet?.kind === 'postmortem' && <PostmortemSheet f={sheet.f} open onClose={close} />}
         {sheet?.kind === 'checkin' && <CheckInSheet d={sheet.d} open onClose={close} />}
+        {sheet?.kind === 'trade' && <TradeSheet f={db.forecasts.find((x) => x.id === sheet.f.id) ?? sheet.f} open onClose={close} />}
+        {sheet?.kind === 'quote' && <QuoteSheet open onClose={close} />}
       </Suspense>
     </>
   );

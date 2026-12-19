@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n';
 import { AXIS, GRID, INK2, SERIES, Tooltip, useWidth, type TipState } from './common';
 
 const DAY = 86_400_000;
+const AI_SERIES = 'var(--ink-2)';
 const outcomeY = (lineY: number, top: number) => (lineY - 8 < top + 24 ? lineY + 18 : lineY - 8);
 
 /** Step line: a probability holds until the next revision. One series → no legend. */
@@ -29,6 +30,15 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
   });
   d += `H${x(Math.max(end, Date.parse(revs[revs.length - 1]!.at)))}`;
 
+  // AI market prices: a gray dashed step line from the first quote on
+  const quotes = forecast.aiQuotes;
+  let ai = '';
+  quotes.forEach((q, i) => {
+    const xi = x(Date.parse(q.at));
+    ai += i === 0 ? `M${xi},${y(q.probability)}` : `H${xi}V${y(q.probability)}`;
+  });
+  if (quotes.length) ai += `H${x(Math.max(end, Date.parse(quotes[quotes.length - 1]!.at)))}`;
+
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   const xTicks = [t0, (t0 + t1) / 2, t1];
 
@@ -49,6 +59,39 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
         <line x1={x(deadline)} x2={x(deadline)} y1={m.t} y2={H - m.b} stroke={AXIS} strokeWidth={1} strokeDasharray="3 3" />
         <text x={x(deadline) - 4} y={m.t + 10} textAnchor="end" fontSize={10} fill={INK2}>{t('chart.deadline')}</text>
         <path d={`${d}V${y(0)}H${x(t0)}Z`} fill={SERIES} opacity={0.1} />
+        {ai && <path d={ai} fill="none" stroke={AI_SERIES} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />}
+        {quotes.map((q) => {
+          const cx = x(Date.parse(q.at));
+          const cy = y(q.probability);
+          const label = `${t('mk.ai')} ${fmtPct(q.probability)} · ${q.model}`;
+          return (
+            <g key={q.id}>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={10}
+                fill="transparent"
+                tabIndex={0}
+                onFocus={() => setTip({ x: cx, y: cy, content: label })}
+                onMouseMove={(e) => {
+                  const box = (e.currentTarget.closest('div') as HTMLDivElement).getBoundingClientRect();
+                  setTip({
+                    x: e.clientX - box.left,
+                    y: e.clientY - box.top,
+                    content: (
+                      <>
+                        <div className="text-sm font-semibold tnum">{label}</div>
+                        <div className="text-ink-2">{fmtDate(q.at)}</div>
+                        {q.note && <div className="mt-1 break-words">{q.note}</div>}
+                      </>
+                    ),
+                  });
+                }}
+              />
+              <rect x={cx - 3.5} y={cy - 3.5} width={7} height={7} transform={`rotate(45 ${cx} ${cy})`} fill={AI_SERIES} stroke="var(--surface)" strokeWidth={1.5} pointerEvents="none" />
+            </g>
+          );
+        })}
         <path d={d} fill="none" stroke={SERIES} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         {revs.map((r, i) => {
           const cx = x(Date.parse(r.at));
@@ -81,6 +124,12 @@ export function ProbabilityTimeline({ forecast, today, outcomeLabel, height = 20
           </text>
         )}
       </svg>
+      {quotes.length > 0 && (
+        <div className="flex items-center gap-4 px-1 text-[12px] text-ink-2">
+          <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-4 rounded-full" style={{ background: SERIES }} /> {t('mk.me')}</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed" style={{ borderColor: AI_SERIES }} /> {t('mk.ai')}</span>
+        </div>
+      )}
       <Tooltip tip={tip} width={width} />
     </div>
   );

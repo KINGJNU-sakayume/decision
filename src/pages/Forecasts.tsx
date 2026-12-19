@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Lock, Plus, Target } from 'lucide-react';
+import { Lock, Plus, Sparkles, Target } from 'lucide-react';
 import * as A from '../domain/actions';
 import { forecastStatus, type ForecastStatus } from '../domain/forecast';
 import { FORECAST_DOMAINS } from '../domain/constants';
@@ -12,6 +12,8 @@ import { useAction, useDB, useTitle, useToday } from '../ui/hooks';
 import { SheetGroup } from '../ui/Sheet';
 import { Badge, Button, EmptyState, ErrorText, Field, Input, LinkButton, More, Notice, PageHeader, ProbabilityInput, Segmented, Select, TextArea } from '../ui/ui';
 import { ForecastCard } from './cards';
+
+const QuoteSheet = lazy(() => import('../ui/marketSheets').then((m) => ({ default: m.QuoteSheet })));
 
 export { StatusBadge, deadlineText } from './common';
 
@@ -25,6 +27,7 @@ export function ForecastList() {
   const [params] = useSearchParams();
   const domain = params.get('d') ?? '';
   const [view, setView] = useState<'active' | 'resolved' | 'all'>('active');
+  const [quote, setQuote] = useState(false);
   useTitle(t('fc.title'));
   const rows = db.forecasts
     .filter((f) => {
@@ -41,7 +44,16 @@ export function ForecastList() {
 
   return (
     <>
-      <PageHeader title={t('fc.title')} actions={<LinkButton to="/forecasts/new" variant="tinted" size="sm"><Plus size={16} strokeWidth={2.4} /> {t('fc.new')}</LinkButton>} />
+      <PageHeader
+        title={t('fc.title')}
+        actions={
+          <span className="flex items-center gap-2">
+            {db.forecasts.some((f) => forecastStatus(f, today) === 'open') && <Button variant="gray" size="sm" onClick={() => setQuote(true)}><Sparkles size={15} /> {t('mk.refresh')}</Button>}
+            <LinkButton to="/forecasts/new" variant="tinted" size="sm"><Plus size={16} strokeWidth={2.4} /> {t('fc.new')}</LinkButton>
+          </span>
+        }
+      />
+      <Suspense fallback={null}>{quote && <QuoteSheet open onClose={() => setQuote(false)} />}</Suspense>
       {db.forecasts.length === 0 ? (
         <EmptyState icon={<Target size={40} />} action={<LinkButton to="/forecasts/new" variant="filled">{t('fc.new')}</LinkButton>}>{t('fc.empty')}</EmptyState>
       ) : (

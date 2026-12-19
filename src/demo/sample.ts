@@ -126,6 +126,7 @@ export function buildSampleDB(real: Ctx): DecisionDB {
     const steps = [
       ...(x.revs ?? []).map(([d, p, reason]) => ({ d, run: () => A.reviseForecast(db, f.id, { probability: p, reason }, ctx), hour: 4 })),
       ...(x.clarify ?? []).map(([d, text]) => ({ d, run: () => A.clarifyForecast(db, f.id, text, ctx), hour: 5 })),
+      ...(x.ai ?? []).map(([d, p, note]) => ({ d, run: () => A.quoteForecast(db, f.id, { probability: p, model: 'Example-LLM (sample)', note }, ctx), hour: 3 })),
     ].sort((a, b) => a.d - b.d || a.hour - b.hour);
     for (const s of steps) {
       const day = x.created + s.d;

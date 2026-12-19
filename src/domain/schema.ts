@@ -64,6 +64,16 @@ export type Resolution = z.infer<typeof Resolution>;
 
 export const Clarification = z.object({ id: Id, at: DateTimeStr, text: Text, author: Author });
 
+/** A price an AI posted on a forecast (AI market, see domain/market.ts). Append-only, never the user's number. */
+export const AiQuote = z.object({
+  id: Id,
+  at: DateTimeStr,
+  probability: z.number().min(0).max(1),
+  model: Text.min(1),
+  note: Text.default(''),
+});
+export type AiQuote = z.infer<typeof AiQuote>;
+
 
 export const Forecast = z.object({
   ...Base,
@@ -83,6 +93,8 @@ export const Forecast = z.object({
   lockHash: z.string(),
   revisions: z.array(Revision).min(1),
   clarifications: z.array(Clarification).default([]),
+  /** AI market prices. Not part of the hash chain; the user's trades are ordinary revisions. */
+  aiQuotes: z.array(AiQuote).default([]),
   resolution: Resolution.nullable().default(null),
   cancelled: z.object({ at: DateTimeStr, reason: Text, hash: z.string() }).nullable().default(null),
 });

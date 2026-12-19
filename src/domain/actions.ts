@@ -5,6 +5,7 @@
 import { USER } from './constants';
 import type { Author, AuditEvent, Decision, DecisionDB, Forecast, Retrospective, Review } from './schema';
 import * as F from './forecast';
+import * as M from './market';
 import * as D from './decision';
 import * as R from './retrospective';
 import { createReview, type ReviewInput } from './review';
@@ -88,6 +89,9 @@ export const cancelForecast = (db: DecisionDB, id: string, reason: string, ctx: 
   update(db, 'forecasts', id, (f) => F.cancelForecast(f, reason, ctx), ctx, 'forecast.cancelled', reason);
 export const clarifyForecast = (db: DecisionDB, id: string, text: string, ctx: Ctx) =>
   update(db, 'forecasts', id, (f) => F.addClarification(f, text, ctx), ctx, 'forecast.clarified', text);
+/** AI market: record a price posted by an AI. The audit event is authored by the model. */
+export const quoteForecast = (db: DecisionDB, id: string, input: M.AiQuoteInput, ctx: Ctx) =>
+  update(db, 'forecasts', id, (f) => M.addAiQuote(f, input, ctx), ctx, 'forecast.ai_quote', `AI ${pct(input.probability)}${input.note ? `: ${input.note}` : ''}`, M.aiAuthor(input.model.trim() || 'AI'));
 export const updateForecastMeta = (db: DecisionDB, id: string, input: F.ForecastMetaInput, ctx: Ctx) =>
   update(db, 'forecasts', id, (f) => F.updateForecastMeta(f, input, ctx), ctx, 'forecast.meta', Object.keys(input).join(', '));
 
