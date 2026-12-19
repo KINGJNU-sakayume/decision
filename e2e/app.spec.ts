@@ -1,6 +1,32 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+/**
+ * The "saved" toast shows as soon as the change is applied in memory; the IndexedDB write
+ * finishes a moment later. Wait for the stored document to hold `text` before reloading,
+ * or a slow runner can reload mid-write and lose the change.
+ */
+async function stored(page: Page, text: string) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            const open = indexedDB.open('decision');
+            open.onerror = () => resolve('');
+            open.onsuccess = () => {
+              const conn = open.result;
+              if (!conn.objectStoreNames.contains('documents')) return resolve('');
+              const req = conn.transaction('documents').objectStore('documents').get('db:real');
+              req.onsuccess = () => { conn.close(); resolve(JSON.stringify(req.result ?? '')); };
+              req.onerror = () => { conn.close(); resolve(''); };
+            };
+          }),
+      ),
+    )
+    .toContain(text);
+}
+
 async function fresh(page: Page) {
   await page.goto('./');
   await page.evaluate(() => {
@@ -270,6 +296,7 @@ test('domain and tags stay editable on forecast, decision and retrospective', as
   await expect(page.getByText(/^경제 ·/)).toBeVisible();
   await expect(page.getByText('#금리')).toBeVisible();
   await expect(page.getByText('저장했습니다')).toBeVisible();
+  await stored(page, '연구');
   await page.reload();
   await expect(page.getByText('#연구')).toBeVisible();
 
@@ -284,6 +311,7 @@ test('domain and tags stay editable on forecast, decision and retrospective', as
   await page.getByRole('dialog').getByRole('button', { name: /^(저장|완료)$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('저장했습니다')).toBeVisible();
+  await stored(page, '진로');
   await page.reload();
   await page.getByRole('button', { name: '더 보기' }).click();
   await page.getByRole('menuitem', { name: /제목 · 배경/ }).click();
@@ -300,6 +328,7 @@ test('domain and tags stay editable on forecast, decision and retrospective', as
   await page.getByRole('dialog').getByRole('button', { name: /^(저장|완료)$/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('저장했습니다')).toBeVisible();
+  await stored(page, '진학');
   await page.reload();
   await page.getByRole('button', { name: '더 보기' }).click();
   await page.getByRole('menuitem', { name: '수정', exact: true }).click();
