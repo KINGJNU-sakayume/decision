@@ -334,3 +334,57 @@ test('domain and tags stay editable on forecast, decision and retrospective', as
   await page.getByRole('menuitem', { name: '수정', exact: true }).click();
   await expect(page.getByRole('dialog').getByLabel(/태그/)).toHaveValue('학교, 진학');
 });
+
+test('AI market: paste AI prices → triage on Overview → trade in a sheet → Insights vs AI', async ({ page }) => {
+  await fresh(page);
+  await page.goto('./#/forecasts/new');
+  await page.getByLabel(/예측 명제/).fill('E2E: 동네 축제가 예정대로 열린다');
+  await page.getByRole('spinbutton').fill('50');
+  await page.getByLabel(/객관적 판정 기준/).fill('구청 공지 기준');
+  await page.getByRole('button', { name: '예측 저장' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E: 동네 축제가 예정대로 열린다', level: 1 })).toBeVisible();
+  const id = decodeURIComponent(page.url().split('/forecasts/')[1]!);
+
+  // one LLM round trip prices every open forecast
+  await page.goto('./#/forecasts');
+  await page.getByRole('button', { name: /AI 시세 받기/ }).click();
+  const quote = page.getByRole('dialog');
+  await quote.getByLabel(/LLM 응답 붙여넣기/).fill('```json\n' + JSON.stringify({ model: 'E2E-LLM', quotes: [{ id, probability: 0.7, note: '작년에도 열렸다' }] }) + '\n```');
+  await expect(quote.getByText('시세 1개를 읽었어요')).toBeVisible();
+  await quote.getByRole('button', { name: '시세 1개 기록' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Overview asks for an answer; one tap buys a little Yes from the AI price
+  await page.goto('./#/');
+  const market = page.locator('section[aria-labelledby="ov-market"]');
+  await expect(market.getByText('E2E: 동네 축제가 예정대로 열린다')).toBeVisible();
+  await expect(market.getByText('70%', { exact: false }).first()).toBeVisible();
+  await market.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByText('70% → 75% 거래했습니다')).toBeVisible();
+  await expect(market.getByText('새 시세를 모두 확인했어요.')).toBeVisible();
+
+  // detail: trade a lot of No with a memo; the payoff preview shows both outcomes
+  await page.goto(`./#/forecasts/${id}`);
+  await expect(page.getByText('AI 시세 70%')).toBeVisible();
+  await page.getByRole('button', { name: '거래', exact: true }).click();
+  const trade = page.getByRole('dialog');
+  await expect(trade.getByRole('button', { name: '거래 기록' })).toBeDisabled();
+  await trade.getByRole('radio', { name: /No 사기/ }).click();
+  await trade.getByRole('radio', { name: /많이/ }).click();
+  await expect(trade.getByText('75% → 60%')).toBeVisible();
+  await expect(trade.getByText(/No로 판정되면/)).toContainText('+');
+  await trade.getByLabel(/메모/).fill('비 예보');
+  await trade.getByRole('button', { name: '거래 기록' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /수정 이력/ }).click();
+  await expect(page.getByRole('dialog').getByText('75% → No 사기 60% — 비 예보')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // resolve No: trading 70 → 75 → 60 against a 70% AI price scores 100·ln(0.4/0.3) ≈ +29
+  await page.getByRole('button', { name: '결과 판정', exact: true }).click();
+  await page.getByRole('dialog').getByRole('radio', { name: 'No', exact: true }).click();
+  await page.getByRole('dialog').getByLabel(/판정 메모/).fill('우천 취소');
+  await page.getByRole('dialog').getByRole('button', { name: '판정 기록' }).click();
+  await page.goto('./#/insights');
+  await expect(page.locator('section[aria-labelledby="in-market"]').getByText('AI 대비 +29점')).toBeVisible();
+});

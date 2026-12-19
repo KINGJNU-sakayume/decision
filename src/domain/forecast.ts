@@ -71,6 +71,7 @@ export function createForecast(input: NewForecastInput, ctx: Ctx, author: Author
     lockHash,
     revisions: [{ ...rev, prevHash: lockHash, hash: revisionHash(rev, lockHash) }],
     clarifications: [],
+    aiQuotes: [],
     resolution: null,
     cancelled: null,
   };

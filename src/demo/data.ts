@@ -28,6 +28,8 @@ export interface ForecastSpec {
   revs?: [number, number, string][];
   /** [days after creation, text] */
   clarify?: [number, string][];
+  /** AI market prices: [days after creation, probability, note] (revisions after one read as trades) */
+  ai?: [number, number, string][];
   outcome?: Outcome;
   note?: string;
   cancel?: string;
@@ -93,6 +95,8 @@ export const FORECASTS: ForecastSpec[] = [
     rationale: '지난 두 번의 선거 투표율이 40% 안팎', counter: '올해 처음 모바일 투표를 도입한다',
     outcome: 'no', note: '최종 투표율 41.3%',
     review: { summary: '과거 투표율이라는 기준점을 쓰고, 새 제도의 효과를 과대평가하지 않았다.', lessons: ['새 제도 도입 효과는 첫해에 작게 잡는다'] },
+    ai: [[1, 0.45, '최근 3년 투표율이 44–52% 사이']],
+    revs: [[2, 0.3, 'AI 45% → No 사기 30% — 이번엔 단독 출마라 관심이 적다']],
   },
   {
     s: '원룸 관리비가 재계약 때 오른다', domain: 'economy', tags: ['자취', '주거'], created: -290, horizon: 60, p: 0.8,
@@ -139,6 +143,8 @@ export const FORECASTS: ForecastSpec[] = [
     why: '사장님이 "새해에 맞춰 올려 주겠다"고 했다',
     criteria: '1월 급여 명세서의 시급이 12월보다 높으면 Yes', source: '급여 명세서',
     outcome: 'yes', note: '시급 400원 인상',
+    ai: [[3, 0.85, '다음 해 최저임금 인상이 이미 확정됨']],
+    revs: [[4, 0.85, 'AI 85%에 동의']],
   },
   {
     s: '구 주민참여예산 투표에서 동네 공원 정비 안건이 선정된다', domain: 'politics', tags: ['동네'], created: -220, horizon: 45, p: 0.55,
@@ -216,6 +222,8 @@ export const FORECASTS: ForecastSpec[] = [
     why: '공약 사항이었다',
     criteria: '총학생회 공지에 시험 기간 24시간 운영이 확정되면 Yes', source: '총학생회 공지',
     outcome: 'no', note: '안전 문제로 자정까지 운영으로 결정',
+    ai: [[2, 0.55, '작년엔 운영했지만 올해 예산 축소 논의가 있다']],
+    revs: [[3, 0.7, 'AI 55% → Yes 사기 70% — 학생회 공약이었다']],
   },
 
   // ───────────── resolved: uncertain calls
@@ -223,6 +231,8 @@ export const FORECASTS: ForecastSpec[] = [
     s: '신작 스마트폰이 출시 첫 주에 품절된다', domain: 'science_tech', tags: ['기기'], created: -340, horizon: 30, p: 0.55,
     criteria: '출시 7일 안에 공식 온라인몰 기본 모델이 "품절"로 표시되면 Yes', source: '공식 온라인몰 화면 캡처',
     outcome: 'yes', note: '출시 3일째 기본 모델 품절 표시',
+    ai: [[2, 0.7, '전작이 3세대 연속 출시 첫 주에 품절']],
+    revs: [[3, 0.75, 'AI 70% → Yes 사기 75% — 사전예약 대기가 길다는 후기가 많다']],
   },
   {
     s: '수강신청에서 원하는 교양 3과목을 모두 잡는다', domain: 'career', tags: ['수강신청'], created: -270, horizon: 10, p: 0.4,
@@ -239,6 +249,8 @@ export const FORECASTS: ForecastSpec[] = [
     s: '겨울 자취방 전기요금이 한 달 7만원을 넘는다', domain: 'economy', tags: ['자취', '공과금'], created: -230, horizon: 70, p: 0.45,
     criteria: '1월 전기요금 고지서 금액이 7만원을 넘으면 Yes', source: '전기요금 고지서',
     outcome: 'yes', note: '1월 고지서 7만 8천원',
+    ai: [[5, 0.6, '겨울 전기요금 단가 인상 공지']],
+    revs: [[6, 0.55, 'AI 60% → No 사기 55% — 전기장판 위주로 쓸 계획']],
   },
   {
     s: '학기 공모전에서 입상한다', domain: 'career', tags: ['공모전'], created: -300, horizon: 120, p: 0.3,
@@ -336,6 +348,7 @@ export const FORECASTS: ForecastSpec[] = [
     criteria: '동네 날씨 앱 관측 기록에 12월 셋째 주 일요일까지 "눈"이 있으면 Yes', source: '동네 날씨 앱 관측 기록',
     rationale: '최근 5년 중 3년은 셋째 주 안에 첫눈이 왔다', counter: '올겨울은 평년보다 따뜻하다는 장기 예보',
     clarify: [[3, '진눈깨비도 "눈"으로 본다. 쌓이지 않아도 된다']],
+    ai: [[10, 0.7, '이번 주 후반 한파와 눈 소식이 있는 중기 예보']],
   },
   {
     s: '다음 달 독서 모임 발제를 맡게 된다', domain: 'society', tags: ['독서'], created: -8, horizon: 25, p: 0.35,
@@ -391,10 +404,12 @@ export const FORECASTS: ForecastSpec[] = [
     s: '다음 학생회 선거에 후보가 2팀 이상 나온다', domain: 'politics', tags: ['학교', '선거'], created: -15, horizon: 75, p: 0.45,
     criteria: '선거관리위원회 후보 등록 공고에 2팀 이상이면 Yes', source: '선거관리위원회 공고',
     rationale: '지난 선거 단독 출마에 대한 비판이 많았다', counter: '출마 준비 소문이 한 팀뿐이다',
+    ai: [[13, 0.6, '최근 5년 중 3번이 경선이었다']],
   },
   {
     s: '동네 무인 아이스크림 가게 가격이 내년 3월까지 오른다', domain: 'economy', tags: ['물가', '동네'], created: -25, horizon: 110, p: 0.6,
     criteria: '3월 말까지 가장 많이 사는 콘 가격이 지금(1,200원)보다 높으면 Yes', source: '매장 가격표 사진',
+    ai: [[20, 0.5, '원재료 가격이 안정세이고 주변 가게 가격도 그대로']],
   },
   {
     s: '모의투자 배당 포트폴리오가 1년 뒤 플러스다 (연구용)', domain: 'stocks', tags: ['모의투자'], created: -70, horizon: 365, p: 0.6,
@@ -404,6 +419,7 @@ export const FORECASTS: ForecastSpec[] = [
   {
     s: '내년 봄 동네 벚꽃이 3월 안에 핀다', domain: 'other', tags: ['날씨'], created: -5, horizon: 120, p: 0.5,
     criteria: '동네 공원 벚나무가 3월 31일까지 개화하면 Yes (직접 확인)', source: '직접 촬영한 사진',
+    ai: [[3, 0.4, '평년 개화일은 4월 초, 최근 5년 중 2번만 3월 개화']],
   },
   {
     s: '쓰는 노트북 배터리가 학기 끝까지 버틴다', domain: 'science_tech', tags: ['기기'], created: -45, horizon: 60, p: 0.4,
@@ -417,6 +433,8 @@ export const FORECASTS: ForecastSpec[] = [
   {
     s: '다니는 헬스장이 연간 회원권 할인 행사를 한다', domain: 'other', tags: ['운동'], created: -18, horizon: 45, p: 0.55,
     criteria: '45일 안에 헬스장 공지에 연간 회원권 할인이 올라오면 Yes', source: '헬스장 공지 게시판',
+    ai: [[10, 0.75, '연초 회원권 할인은 업계 관행']],
+    revs: [[12, 0.8, 'AI 75% → Yes 사기 80% — 트레이너가 1월 행사를 언급']],
   },
 ];
 

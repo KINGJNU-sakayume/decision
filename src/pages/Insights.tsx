@@ -5,6 +5,7 @@ import { bestCalls, calibrationStatements, decisionBiases, domainStrengths, long
 import { brierScore, byDomain, byHorizon, calibrationBins, forecastCounts, hitRate, MIN_SAMPLE, overconfidence, scoredForecasts, type GroupStat, type ProbabilityMode } from '../domain/scoring';
 import type { Forecast } from '../domain/schema';
 import { fmtNum, fmtPct, fmtValue } from '../i18n/format';
+import { marketSummary } from '../domain/market';
 import { domainLabel, useT } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
 import { useStore } from '../store/store';
@@ -12,6 +13,7 @@ import { CalibrationChart } from '../ui/charts/CalibrationChart';
 import { ForecastSparkline, TrendLine } from '../ui/charts/Sparkline';
 import { PostmortemSheet } from '../ui/forecastSheets';
 import { useDB, useTitle, useToday } from '../ui/hooks';
+import { fmtPts } from '../ui/market';
 import { Sheet } from '../ui/Sheet';
 import { Badge, Button, cx, Notice, PageHeader, SectionTitle, Segmented } from '../ui/ui';
 import { deadlineText } from './common';
@@ -217,6 +219,8 @@ export function Insights() {
     return rv?.structured?.lessons[0] || rv?.structured?.summary || rv?.body || undefined;
   };
   const small = items.length < MIN_SAMPLE;
+  const market = useMemo(() => marketSummary(db.forecasts), [db.forecasts]);
+  const hasMarket = db.forecasts.some((f) => f.aiQuotes.length > 0);
 
   return (
     <>
@@ -264,6 +268,40 @@ export function Insights() {
             </button>
           </div>
         </section>
+
+        {/* AI market: did trading against the AI price beat it? */}
+        {hasMarket && (
+          <section aria-labelledby="in-market">
+            <SectionTitle id="in-market">{t('mk.edge')}</SectionTitle>
+            {market.markets.length === 0 ? (
+              <p className="rounded-2xl bg-surface p-5 text-[15px] text-ink-2 shadow-card">{t('mk.edgeEmpty')}</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                <div className="rounded-2xl bg-surface p-5 shadow-card">
+                  <p className={cx('tnum text-[32px] leading-tight font-bold tracking-tight', market.points >= 0 ? 'text-good' : 'text-bad')}>{t('mk.edgePts', { n: fmtPts(market.points) })}</p>
+                  <p className="mt-1 text-[15px] text-ink-2">{t('mk.edgeSub', { n: market.markets.length, t: market.traded, w: market.wins })}</p>
+                  {market.myBrier !== null && market.aiBrier !== null && (
+                    <p className="tnum mt-3 text-[14px]">{t('mk.brier', { me: market.myBrier.toFixed(3), ai: market.aiBrier.toFixed(3) })}</p>
+                  )}
+                  <p className="mt-3 text-[12px] leading-snug text-ink-2">{t('mk.edgeHelp')}</p>
+                </div>
+                <ul className="overflow-hidden rounded-2xl bg-surface shadow-card">
+                  {[...market.markets].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 6).map((m) => (
+                    <li key={m.forecast.id} className="relative after:absolute after:right-0 after:bottom-0 after:left-4 after:h-px after:bg-line last:after:hidden">
+                      <Link to={`/forecasts/${m.forecast.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-fill/60">
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[15px]">{m.forecast.statement}</div>
+                          <div className="tnum text-[12px] text-ink-2">{t('mk.ai')} {fmtPct(m.ai)} · {t('mk.me')} {fmtPct(m.me)} · {t(`fc.outcomeShort.${m.o ? 'yes' : 'no'}`)}</div>
+                        </div>
+                        <span className={cx('tnum shrink-0 text-[15px] font-bold', m.points > 0.5 ? 'text-good' : m.points < -0.5 ? 'text-bad' : 'text-ink-2')}>{fmtPts(m.points)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Painful misses first: that's where the learning is */}
         <section aria-labelledby="in-miss">

@@ -109,6 +109,16 @@ DecisionDB {
 
 `{id, at, type, entityType, entityId, summary, author}`. 앱을 통한 모든 변경을 추가만 하는 방식으로 기록한다(예: `forecast.revised`, `decision.checkin`, `import.merge`).
 
+### 3.7 AI 시세 (프로토타입)
+
+확률을 처음부터 만드는 대신, AI가 낸 확률(시세)을 보고 사거나 파는 방식으로 예측한다. 코드는 `src/domain/market.ts`, `src/domain/marketPackage.ts`다.
+
+- `Forecast.aiQuotes[] {id, at, probability, model, note}`: AI가 낸 시세다. 추가만 할 수 있고, 판정·취소·기한 뒤에는 받지 않는다. 해시 체인과 `lockHash` 밖에 있으며, 감사 로그 작성자는 해당 모델(`author.kind = 'llm'`)이다. 가져오기 병합은 양쪽 시세를 id로 합친다.
+- **시세 받기 (API 없이)**: 진행 중인 예측 전체를 담은 요청서를 LLM에 붙여넣고, 받은 JSON(`{model, quotes: [{id, probability, note}]}`)을 다시 붙여넣는다. 요청서에는 사용자의 확률·근거·수정 이력을 넣지 않는다(AI 시세가 사용자의 메아리가 되지 않게). AI가 판단할 정보가 없으면 `probability: null`로 건너뛴다.
+- **거래 = 확률 수정**: 거래는 일반 revision으로 저장된다(사유 자동 작성, 메모 선택). 그래서 사후 수정 금지·기한·판정 규칙과 Brier·보정 통계가 그대로 적용된다. `Yes 사기`는 현재 시세에서 확률을 올리고 `No 사기`는 내린다(조금 5%p, 많이 15%p, 1–99% 범위). `동의`는 최신 AI 시세로 맞춘다.
+- **채점 (LMSR, 시장 점수 규칙)**: 시세 테이프는 사용자 revision과 AI 시세를 시간순으로 합친 것이다(같은 시각이면 AI가 먼저). 첫 AI 시세 이후의 사용자 revision마다, 직전 테이프 가격 p에서 q로 움직인 대가로 `100 × ln(q/p)`(Yes) 또는 `100 × ln((1−q)/(1−p))`(No)를 받는다. 이는 로그 점수 차이이므로 적정 점수 규칙이다. 동의만 하면 0점이다. Insights의 "AI와의 승부"는 판정된 Yes/No 시장의 점수 합과, 같은 시장에서 내 마지막 확률과 AI 마지막 시세의 Brier를 비교한다.
+- 첫 AI 시세 전에 만든 예측의 최초 확률은 거래가 아니므로 점수에 넣지 않는다.
+
 ## 4. 무결성 (불변성의 구현과 한계)
 
 정적 웹앱이므로 사용자가 원본 JSON을 직접 편집하는 것까지는 막을 수 없다. 그래서 두 겹으로 다룬다.

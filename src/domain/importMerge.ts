@@ -110,6 +110,7 @@ function mergeForecast(cur: Forecast, inc: Forecast): { value: Forecast; reason?
     resolution,
     cancelled,
     clarifications: unionById(cur.clarifications, inc.clarifications).sort((a, b) => (a.at < b.at ? -1 : 1)),
+    aiQuotes: unionById(cur.aiQuotes, inc.aiQuotes).sort((a, b) => (a.at < b.at ? -1 : 1)),
   };
   const issues = verifyForecast(value);
   if (issues.length) return { value: cur, reason: 'integrity', detail: issues.map((i) => i.code).join(',') };
