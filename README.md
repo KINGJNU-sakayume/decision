@@ -2,6 +2,15 @@
 
 과거의 의사결정, 현재의 의사결정, 미래 예측을 기록하고 **실제 결과와 비교**해 장기적으로 판단력을 개선하기 위한 개인용 웹앱입니다. 일기장이나 주식 예측 서비스가 아니라, 내 사고방식과 예측 능력을 정량적·정성적으로 검증하는 도구입니다.
 
+## 시작 안내 · Quick start
+
+예측할 때 확률을 적고 결과가 나온 뒤 채점하세요. 과거 결정을 복기할 때는 관찰한 결과와 가정한 결과를 구분하세요.
+
+Record a probability before the outcome is known and score it afterward. Keep observed results separate from imagined alternatives when reviewing a decision.
+
+- 관련 파일 · Explore — [`src/domain`](src/domain)
+- 로컬 실행 · Run locally — `pnpm install && pnpm dev`
+
 - **Retrospective**: 과거 결정을 복기합니다. 실제 결과(관찰)와 가상 결과(선택하지 않은 대안)를 분리하고, 만족도 추이와 교훈을 기록합니다.
 - **Decisions**: 대안과 평가 기준, 가중 비교표를 만들고 **결정 전 예상치**를 적어 잠급니다. 이후 실제 결과를 체크인해 예상과 비교합니다.
 - **Forecasts**: 확률 예측을 등록하고, 사유를 남기며 확률을 수정하고, 객관적 기준으로 판정합니다. 최초 예측과 모든 수정 이력은 해시 체인으로 보존됩니다.
