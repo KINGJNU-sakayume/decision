@@ -29,7 +29,7 @@ export function ReviseSheet({ f, open, onClose }: Base) {
       onClose={onClose}
       title={t('fc.revise')}
       submitLabel={t('fc.reviseBtn')}
-      submitDisabled={p === cur && !reason.trim()}
+      submitDisabled={!reason.trim()}
       onSubmit={() => {
         if (run(() => store.apply((d, ctx) => A.reviseForecast(d, f.id, { probability: p, reason }, ctx)))) {
           toast(t('toast.revised', { p: fmtPct(p) }));
@@ -50,7 +50,8 @@ export function ReviseSheet({ f, open, onClose }: Base) {
 export function ResolveSheet({ f, open, onClose }: Base) {
   const t = useT();
   const [run, error] = useAction();
-  const [outcome, setOutcome] = useState<Outcome>('yes');
+  // no outcome is preselected: a resolution is final, so it must be an explicit choice
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [url, setUrl] = useState('');
   const [note, setNote] = useState('');
   return (
@@ -59,8 +60,9 @@ export function ResolveSheet({ f, open, onClose }: Base) {
       onClose={onClose}
       title={t('fc.resolve')}
       submitLabel={t('fc.resolveBtn')}
-      submitDisabled={!url.trim() && !note.trim()}
+      submitDisabled={outcome === null || (!url.trim() && !note.trim())}
       onSubmit={() => {
+        if (outcome === null) return;
         if (run(() => store.apply((d, ctx) => A.resolveForecast(d, f.id, { outcome, evidence: url ? [{ url }] : [], note }, ctx)))) {
           toast(t('toast.resolved'));
           onClose();

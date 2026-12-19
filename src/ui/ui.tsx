@@ -199,6 +199,8 @@ export function ProbabilityInput({ value, onChange, id, from }: { value: number;
   const t = useT();
   const pct = Math.round(value * 100);
   const delta = from === undefined ? null : pct - Math.round(from * 100);
+  // Draft text of the number box: an empty box (mid-edit) must not turn into 0%.
+  const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-end justify-between gap-3">
@@ -217,8 +219,13 @@ export function ProbabilityInput({ value, onChange, id, from }: { value: number;
             inputMode="numeric"
             min={0}
             max={100}
-            value={pct}
-            onChange={(e) => onChange(Math.min(100, Math.max(0, Number(e.target.value))) / 100)}
+            value={draft ?? pct}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setDraft(raw);
+              if (raw.trim() !== '' && Number.isFinite(Number(raw))) onChange(Math.min(100, Math.max(0, Math.round(Number(raw)))) / 100);
+            }}
+            onBlur={() => setDraft(null)}
             className={cx(fieldCls, 'tnum h-10 w-20 text-right')}
           />
           <span className="text-ink-2">%</span>
@@ -230,7 +237,10 @@ export function ProbabilityInput({ value, onChange, id, from }: { value: number;
         max={100}
         step={1}
         value={pct}
-        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onChange={(e) => {
+          setDraft(null);
+          onChange(Number(e.target.value) / 100);
+        }}
         className="ios-slider w-full"
         style={{ ['--fill-pct' as string]: `${pct}%` }}
         aria-label={t('fc.probability')}
@@ -249,7 +259,7 @@ export function KV({ k, children }: { k: ReactNode; children: ReactNode }) {
 }
 
 /** iOS segmented control: gray track, raised white thumb, arrow-key navigation (roving tabindex). */
-export function Segmented<T extends string>({ value, options, onChange, label, full }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; label: string; full?: boolean }) {
+export function Segmented<T extends string>({ value, options, onChange, label, full }: { value: T | null; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; label: string; full?: boolean }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent, i: number) => {
     const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -270,7 +280,8 @@ export function Segmented<T extends string>({ value, options, onChange, label, f
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            // nothing chosen yet: the first option takes the tab stop
+            tabIndex={on || (value === null && i === 0) ? 0 : -1}
             onKeyDown={(e) => onKey(e, i)}
             onClick={() => onChange(o.value)}
             className={cx(

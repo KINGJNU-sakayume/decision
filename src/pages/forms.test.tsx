@@ -74,8 +74,8 @@ describe('forecast forms and sheets', () => {
     const input = revise.getByRole('spinbutton');
     await user.clear(input);
     await user.type(input, '85');
-    await user.click(revise.getByRole('button', { name: '수정 기록' }));
-    expect(await revise.findByRole('alert')).toHaveTextContent('사유를 입력하세요');
+    // a revision needs a reason: the button stays off until one is typed
+    expect(revise.getByRole('button', { name: '수정 기록' })).toBeDisabled();
     await user.type(revise.getByLabelText(/수정 사유/), '새 데이터');
     await user.click(revise.getByRole('button', { name: '수정 기록' }));
     expect(store.getState().db.forecasts[0]!.revisions.map((r) => r.probability)).toEqual([0.7, 0.85]);
@@ -85,12 +85,30 @@ describe('forecast forms and sheets', () => {
     await user.click(screen.getByRole('button', { name: '결과 판정' }));
     const resolve = within(dialog());
     expect(resolve.getByRole('button', { name: '판정 기록' })).toBeDisabled();
+    // no outcome is preselected
+    expect(resolve.queryByRole('radio', { checked: true })).not.toBeInTheDocument();
     await user.type(resolve.getByLabelText(/판정 메모/), '발표 확인');
+    expect(resolve.getByRole('button', { name: '판정 기록' })).toBeDisabled();
+    await user.click(resolve.getByRole('radio', { name: 'Yes' }));
     await user.click(resolve.getByRole('button', { name: '판정 기록' }));
     expect(store.getState().db.forecasts[0]!.resolution?.outcome).toBe('yes');
     expect(screen.queryByRole('button', { name: '확률 수정' })).not.toBeInTheDocument();
     // a correct resolved forecast offers a post-mortem
     expect(screen.getByRole('button', { name: /사후검토 쓰기/ })).toBeInTheDocument();
+  });
+
+  it('clearing the probability box does not jump to 0%', async () => {
+    const user = userEvent.setup();
+    renderAt('/forecasts/new');
+    const pct = screen.getByRole('spinbutton');
+    await user.clear(pct);
+    expect(pct).toHaveValue(null);
+    expect(screen.getByRole('slider')).toHaveValue('50');
+    await user.type(pct, '35');
+    expect(screen.getByRole('slider')).toHaveValue('35');
+    await user.clear(pct);
+    await user.tab();
+    expect(pct).toHaveValue(35);
   });
 
   it('never renders the cover image on the detail page', async () => {
